@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "legacyroom",
+    "name": "LegacyRoom",
+    "description": "Liminal backrooms dimensions for shaping_the_world.",
+    "version": "${version}",
+    "mcversion": "1.12.2",
+    "authorList": ["aaaa0ggMC"],
+    "modProperties": { "iconItem": "legacyroom:almond_water" }
+  }
+]
