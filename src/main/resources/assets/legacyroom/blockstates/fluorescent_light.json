@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "lit=true": {
+      "model": "legacyroom:fluorescent_light"
+    },
+    "lit=false": {
+      "model": "legacyroom:fluorescent_light_off"
+    },
+    "normal": {
+      "model": "legacyroom:fluorescent_light"
+    }
+  }
+}

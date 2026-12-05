@@ -1,0 +1,15 @@
+{
+  "type": "forge:ore_shapeless",
+  "ingredients": [
+    {
+      "item": "legacyroom:flashlight",
+      "data": 32767
+    },
+    {
+      "item": "legacyroom:battery"
+    }
+  ],
+  "result": {
+    "item": "legacyroom:flashlight"
+  }
+}

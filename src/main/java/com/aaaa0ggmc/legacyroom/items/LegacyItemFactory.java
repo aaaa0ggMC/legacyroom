@@ -6,7 +6,7 @@ import com.aaaa0ggmc.legacyroom.init.ModItems;
 import net.minecraft.item.Item;
 
 /**
- * Factory for all LegacyRoom items. Populated by WP1 with custom behavior items.
+ * Factory for all LegacyRoom items.
  */
 public final class LegacyItemFactory {
 
@@ -14,25 +14,27 @@ public final class LegacyItemFactory {
     }
 
     public static void initAll() {
-        ModItems.ALMOND_WATER = simple("almond_water", 16);
-        ModItems.LIQUID_PAIN = simple("liquid_pain", 16);
-        ModItems.FLASHLIGHT = simple("flashlight", 1);
-        ModItems.BATTERY = simple("battery", 16);
-        ModItems.BLANK_KEY = simple("blank_key", 16);
-        ModItems.FLUORESCENT_SHARD = simple("fluorescent_shard", 64);
-        ModItems.REALITY_ANCHOR = simple("reality_anchor", 1);
-        ModItems.LEVEL_COMPASS = simple("level_compass", 1);
-        ModItems.MOTH_JELLY = simple("moth_jelly", 16);
-        ModItems.NEON_CORE = simple("neon_core", 16);
-        ModItems.POOL_SHARD = simple("pool_shard", 64);
+        ModItems.ALMOND_WATER = item("almond_water", new ItemAlmondWater());
+        ModItems.LIQUID_PAIN = item("liquid_pain", new ItemLiquidPain());
+        ModItems.FLASHLIGHT = item("flashlight", new ItemFlashlight());
+        ModItems.BATTERY = item("battery", new ItemBattery());
+        ModItems.BLANK_KEY = item("blank_key", new ItemBlankKey());
+        ModItems.FLUORESCENT_SHARD = material("fluorescent_shard", 64);
+        ModItems.REALITY_ANCHOR = item("reality_anchor", new ItemRealityAnchor());
+        ModItems.LEVEL_COMPASS = item("level_compass", new ItemLevelCompass());
+        ModItems.MOTH_JELLY = item("moth_jelly", new ItemMothJelly());
+        ModItems.NEON_CORE = material("neon_core", 16);
+        ModItems.POOL_SHARD = material("pool_shard", 64);
     }
 
-    private static Item simple(String name, int stack) {
-        Item i = new Item();
-        i.setRegistryName(LegacyRoomMod.MODID, name);
-        i.setTranslationKey(LegacyRoomMod.MODID + "." + name);
-        i.setCreativeTab(LegacyRoomTab.INSTANCE);
-        i.setMaxStackSize(stack);
-        return ModItems.track(i);
+    private static Item material(String name, int stack) {
+        return item(name, new Item().setMaxStackSize(stack));
+    }
+
+    private static Item item(String name, Item item) {
+        item.setRegistryName(LegacyRoomMod.MODID, name);
+        item.setTranslationKey(LegacyRoomMod.MODID + "." + name);
+        item.setCreativeTab(LegacyRoomTab.INSTANCE);
+        return ModItems.track(item);
     }
 }

@@ -1,0 +1,19 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    "I",
+    "N"
+  ],
+  "key": {
+    "I": {
+      "type": "forge:ore_dict",
+      "ore": "ingotIron"
+    },
+    "N": {
+      "item": "legacyroom:neon_core"
+    }
+  },
+  "result": {
+    "item": "legacyroom:blank_key"
+  }
+}

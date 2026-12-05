@@ -1,0 +1,70 @@
+itemGroup.legacyroom=LegacyRoom
+
+tile.legacyroom.yellow_wallpaper.name=Yellow Wallpaper
+tile.legacyroom.yellow_wallpaper_base.name=Yellow Wallpaper Trim
+tile.legacyroom.damp_carpet.name=Damp Carpet
+tile.legacyroom.ceiling_tile.name=Ceiling Tile
+tile.legacyroom.fluorescent_light.name=Fluorescent Panel
+tile.legacyroom.red_wallpaper.name=Red Wallpaper
+
+tile.legacyroom.industrial_concrete.name=Industrial Concrete
+tile.legacyroom.concrete_floor.name=Concrete Floor
+tile.legacyroom.wet_concrete.name=Wet Concrete
+tile.legacyroom.industrial_lamp.name=Industrial Lamp
+tile.legacyroom.supply_crate.name=Supply Crate
+
+tile.legacyroom.maintenance_brick.name=Maintenance Brick
+tile.legacyroom.rusted_grate.name=Rusted Grate
+tile.legacyroom.steam_pipe.name=Steam Pipe
+
+tile.legacyroom.pool_tile_white.name=White Pool Tile
+tile.legacyroom.pool_tile_cyan.name=Cyan Pool Tile
+tile.legacyroom.pool_tile_deep.name=Deep Pool Tile
+tile.legacyroom.skylight_glass.name=Skylight Glass
+
+tile.legacyroom.office_wall.name=Office Wall
+tile.legacyroom.office_carpet.name=Office Carpet
+tile.legacyroom.rain_window.name=Rain Window
+tile.legacyroom.office_partition.name=Office Partition
+tile.legacyroom.water_cooler.name=Water Cooler
+
+tile.legacyroom.hotel_wallpaper.name=Hotel Wallpaper
+tile.legacyroom.hotel_carpet.name=Hotel Carpet
+tile.legacyroom.hotel_wood.name=Hotel Wainscot
+tile.legacyroom.hotel_sconce.name=Hotel Sconce
+
+tile.legacyroom.plastic_grass.name=Plastic Grass
+tile.legacyroom.dream_plaster.name=Dream Plaster
+tile.legacyroom.pastel_roof.name=Pastel Roof Tile
+tile.legacyroom.dream_lamp.name=Dream Lamp
+
+tile.legacyroom.asphalt_road.name=Asphalt Road
+tile.legacyroom.sidewalk_tile.name=Sidewalk Tile
+tile.legacyroom.tower_glass.name=Tower Glass
+tile.legacyroom.neon_panel_cyan.name=Cyan Neon Panel
+tile.legacyroom.neon_panel_magenta.name=Magenta Neon Panel
+
+tile.legacyroom.glitch_seam.name=Glitch Seam
+tile.legacyroom.threshold_door.name=Threshold Door
+tile.legacyroom.exit_sign.name=Exit Sign
+
+item.legacyroom.almond_water.name=Almond Water
+item.legacyroom.liquid_pain.name=Liquid Pain
+item.legacyroom.flashlight.name=Flashlight
+item.legacyroom.battery.name=Dry Cell Battery
+item.legacyroom.blank_key.name=Blank Key
+item.legacyroom.fluorescent_shard.name=Fluorescent Shard
+item.legacyroom.reality_anchor.name=Reality Anchor
+item.legacyroom.level_compass.name=Threshold Pointer
+item.legacyroom.moth_jelly.name=Moth Jelly
+item.legacyroom.neon_core.name=Neon Core
+item.legacyroom.pool_shard.name=Pool Tile Shard
+
+entity.legacyroom.bacteria.name=Bacteria
+entity.legacyroom.hound.name=Hound
+entity.legacyroom.smiler.name=Smiler
+entity.legacyroom.hydro_wraith.name=Hydro-Wraith
+entity.legacyroom.faceling.name=Faceling
+entity.legacyroom.deathmoth.name=Deathmoth
+entity.legacyroom.animation.name=Animation
+entity.legacyroom.partygoer.name=Partygoer

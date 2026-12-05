@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "mode=0": {
+      "model": "legacyroom:threshold_door"
+    },
+    "mode=1": {
+      "model": "legacyroom:threshold_door_alt"
+    },
+    "mode=2": {
+      "model": "legacyroom:threshold_door_return"
+    },
+    "normal": {
+      "model": "legacyroom:threshold_door"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " F ",
+    "FCF",
+    " N "
+  ],
+  "key": {
+    "F": {
+      "item": "legacyroom:fluorescent_shard"
+    },
+    "C": {
+      "item": "minecraft:compass"
+    },
+    "N": {
+      "item": "legacyroom:neon_core"
+    }
+  },
+  "result": {
+    "item": "legacyroom:level_compass"
+  }
+}

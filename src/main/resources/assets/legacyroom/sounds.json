@@ -1,0 +1,104 @@
+{
+  "ambient.level_0": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "legacyroom:ambient/level_0",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.level_1": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "legacyroom:ambient/level_1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.level_2": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "legacyroom:ambient/level_2",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.level_37": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "legacyroom:ambient/level_37",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.level_4": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "legacyroom:ambient/level_4",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.level_5": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "legacyroom:ambient/level_5",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.level_94": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "legacyroom:ambient/level_94",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.level_11": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "legacyroom:ambient/level_11",
+        "stream": true
+      }
+    ]
+  },
+  "sfx.noclip": {
+    "category": "player",
+    "sounds": [
+      "legacyroom:sfx/noclip"
+    ]
+  },
+  "sfx.flashlight_click": {
+    "category": "player",
+    "sounds": [
+      "legacyroom:sfx/flashlight_click"
+    ]
+  },
+  "sfx.steam_hiss": {
+    "category": "block",
+    "sounds": [
+      "legacyroom:sfx/steam_hiss"
+    ]
+  },
+  "entity.stalk": {
+    "category": "hostile",
+    "sounds": [
+      "legacyroom:entity/stalk"
+    ]
+  },
+  "entity.screech": {
+    "category": "hostile",
+    "sounds": [
+      "legacyroom:entity/screech"
+    ]
+  }
+}

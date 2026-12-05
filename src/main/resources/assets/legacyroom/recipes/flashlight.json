@@ -1,0 +1,26 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " G ",
+    "IFI",
+    " B "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "I": {
+      "type": "forge:ore_dict",
+      "ore": "ingotIron"
+    },
+    "F": {
+      "item": "legacyroom:fluorescent_shard"
+    },
+    "B": {
+      "item": "legacyroom:battery"
+    }
+  },
+  "result": {
+    "item": "legacyroom:flashlight"
+  }
+}

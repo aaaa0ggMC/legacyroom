@@ -1,0 +1,26 @@
+{
+  "type": "forge:ore_shaped",
+  "pattern": [
+    " P ",
+    "EKE",
+    " N "
+  ],
+  "key": {
+    "P": {
+      "item": "legacyroom:pool_shard"
+    },
+    "E": {
+      "type": "forge:ore_dict",
+      "ore": "enderpearl"
+    },
+    "K": {
+      "item": "legacyroom:blank_key"
+    },
+    "N": {
+      "item": "legacyroom:neon_core"
+    }
+  },
+  "result": {
+    "item": "legacyroom:reality_anchor"
+  }
+}
