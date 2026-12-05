@@ -29,6 +29,11 @@ public final class ModBlocks {
     public static Block CEILING_TILE;
     public static Block FLUORESCENT_LIGHT;
     public static Block RED_WALLPAPER;
+    public static Block STAINED_CARPET;
+    public static Block TORN_WALLPAPER;
+    public static Block BLACK_PILLAR;
+    public static Block VENT_GRATE;
+    public static Block BROKEN_CEILING;
 
     // Level 1 — Habitable Zone
     public static Block INDUSTRIAL_CONCRETE;
@@ -36,17 +41,29 @@ public final class ModBlocks {
     public static Block WET_CONCRETE;
     public static Block INDUSTRIAL_LAMP;
     public static Block SUPPLY_CRATE;
+    public static Block CAUTION_STRIPE;
+    public static Block METAL_SHELVING;
+    public static Block HANGING_CABLE;
+    public static Block SHIPPING_PALLET;
 
     // Level 2 — Pipe Dreams
     public static Block MAINTENANCE_BRICK;
     public static Block RUSTED_GRATE;
     public static Block STEAM_PIPE;
+    public static Block VALVE_PIPE;
+    public static Block HOT_GRATE;
+    public static Block HAZARD_DOOR;
 
     // Level 37 — Poolrooms
     public static Block POOL_TILE_WHITE;
     public static Block POOL_TILE_CYAN;
     public static Block POOL_TILE_DEEP;
     public static Block SKYLIGHT_GLASS;
+    public static Block POOL_TILE_MOSAIC;
+    public static Block POOL_DRAIN;
+    public static Block POOL_LADDER;
+    public static Block TILE_PILLAR;
+    public static Block DARK_POOL_TILE;
 
     // Level 4 — Abandoned Office
     public static Block OFFICE_WALL;
@@ -54,18 +71,28 @@ public final class ModBlocks {
     public static Block RAIN_WINDOW;
     public static Block OFFICE_PARTITION;
     public static Block WATER_COOLER;
+    public static Block FILING_CABINET;
+    public static Block OFFICE_DESK;
+    public static Block CRT_MONITOR;
 
     // Level 5 — Terror Hotel
     public static Block HOTEL_WALLPAPER;
     public static Block HOTEL_CARPET;
     public static Block HOTEL_WOOD;
     public static Block HOTEL_SCONCE;
+    public static Block VELVET_CURTAIN;
+    public static Block BRASS_RAILING;
+    public static Block GRAMOPHONE;
 
     // Level 94 — Motion
     public static Block PLASTIC_GRASS;
     public static Block DREAM_PLASTER;
     public static Block PASTEL_ROOF;
     public static Block DREAM_LAMP;
+    public static Block PASTEL_WALL_BLUE;
+    public static Block PASTEL_WALL_YELLOW;
+    public static Block TOY_FENCE;
+    public static Block CASTLE_STONE;
 
     // Level 11 — Endless Neon City
     public static Block ASPHALT_ROAD;
@@ -73,6 +100,10 @@ public final class ModBlocks {
     public static Block TOWER_GLASS;
     public static Block NEON_PANEL_CYAN;
     public static Block NEON_PANEL_MAGENTA;
+    public static Block ROAD_CROSSWALK;
+    public static Block NEON_SIGN_AMBER;
+    public static Block VENDING_MACHINE;
+    public static Block METRO_TILE;
 
     // Cross-level functional blocks
     public static Block GLITCH_SEAM;

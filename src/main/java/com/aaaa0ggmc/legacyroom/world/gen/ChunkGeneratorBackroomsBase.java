@@ -215,4 +215,102 @@ public abstract class ChunkGeneratorBackroomsBase implements IChunkGenerator {
         float u = (hash2d(seed ^ (salt * 0x9E3779B97F4A7C15L), x, z) & 0xFFFFFFL) / (float) 0x1000000L;
         return u < probability;
     }
+
+    /**
+     * Smooth 2D value noise in [0, 1] at arbitrary world scale for non-repetitive organic variation.
+     */
+    protected static double valueNoise2d(long seed, double x, double z) {
+        int ix = (int) Math.floor(x);
+        int iz = (int) Math.floor(z);
+        double fx = x - ix;
+        double fz = z - iz;
+        double ux = fx * fx * (3.0 - 2.0 * fx);
+        double uz = fz * fz * (3.0 - 2.0 * fz);
+        double a = hashUnit(seed, ix, iz);
+        double b = hashUnit(seed, ix + 1, iz);
+        double c = hashUnit(seed, ix, iz + 1);
+        double d = hashUnit(seed, ix + 1, iz + 1);
+        double ab = a + (b - a) * ux;
+        double cd = c + (d - c) * ux;
+        return ab + (cd - ab) * uz;
+    }
+
+    /**
+     * 2-octave fractal Brownian motion in [0, 1].
+     */
+    protected static double fbm2d(long seed, double x, double z) {
+        return valueNoise2d(seed, x, z) * 0.65 + valueNoise2d(seed ^ 0x517CC1B727220A95L, x * 2.07, z * 2.07) * 0.35;
+    }
+
+    /**
+     * Organic Voronoi-like macro-zone selector (spans zoneSize blocks, e.g. 64-128) so levels shift
+     * organically between distinct architectural themes instead of repeating chunk-by-chunk.
+     */
+    protected static int macroZone(long seed, int worldX, int worldZ, int zoneSize, int zoneCount) {
+        int cellX = Math.floorDiv(worldX, zoneSize);
+        int cellZ = Math.floorDiv(worldZ, zoneSize);
+        double bestDist = Double.MAX_VALUE;
+        int bestZone = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int cx = cellX + dx;
+                int cz = cellZ + dz;
+                long h = hash2d(seed ^ 0x243F6A8885A308D3L, cx, cz);
+                double px = (cx + 0.15 + 0.70 * ((h & 0xFFFFL) / 65536.0)) * zoneSize;
+                double pz = (cz + 0.15 + 0.70 * (((h >>> 16) & 0xFFFFL) / 65536.0)) * zoneSize;
+                double ddx = worldX - px;
+                double ddz = worldZ - pz;
+                double dist = ddx * ddx + ddz * ddz;
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    bestZone = (int) Math.floorMod(h >>> 32, (long) zoneCount);
+                }
+            }
+        }
+        return bestZone;
+    }
+
+    /**
+     * Returns true if a rare canonical landmark should be anchored at this macro cell (cx, cz).
+     */
+    protected static boolean isLandmarkChunk(long seed, int chunkX, int chunkZ, int spacingChunks, int salt) {
+        int gx = Math.floorDiv(chunkX, spacingChunks);
+        int gz = Math.floorDiv(chunkZ, spacingChunks);
+        long h = hash2d(seed ^ (salt * 0x9E3779B97F4A7C15L), gx, gz);
+        int targetX = gx * spacingChunks + (int) Math.floorMod(h, (long) spacingChunks);
+        int targetZ = gz * spacingChunks + (int) Math.floorMod(h >>> 16, (long) spacingChunks);
+        return chunkX == targetX && chunkZ == targetZ;
+    }
+
+    /**
+     * Carves an open 2-block-wide or 3-block-wide doorway/arch through walls at chunk borders
+     * deterministically based on world coordinates so adjacent chunks always connect seamlessly.
+     */
+    protected void carveArchX(ChunkPrimer primer, int x, int zCenter, int yBottom, int yTop, int halfWidth, IBlockState trim) {
+        for (int dz = -halfWidth; dz <= halfWidth; dz++) {
+            int z = zCenter + dz;
+            if (!inChunk(x, z)) continue;
+            int archDrop = (Math.abs(dz) == halfWidth && yTop - yBottom >= 3) ? 1 : 0;
+            for (int y = yBottom; y <= yTop - archDrop; y++) {
+                set(primer, x, y, z, AIR);
+            }
+            if (archDrop > 0 && trim != null) {
+                set(primer, x, yTop, z, trim);
+            }
+        }
+    }
+
+    protected void carveArchZ(ChunkPrimer primer, int xCenter, int z, int yBottom, int yTop, int halfWidth, IBlockState trim) {
+        for (int dx = -halfWidth; dx <= halfWidth; dx++) {
+            int x = xCenter + dx;
+            if (!inChunk(x, z)) continue;
+            int archDrop = (Math.abs(dx) == halfWidth && yTop - yBottom >= 3) ? 1 : 0;
+            for (int y = yBottom; y <= yTop - archDrop; y++) {
+                set(primer, x, y, z, AIR);
+            }
+            if (archDrop > 0 && trim != null) {
+                set(primer, x, yTop, z, trim);
+            }
+        }
+    }
 }

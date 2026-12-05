@@ -20,43 +20,74 @@ public final class LegacyBlockFactory {
         ModBlocks.CEILING_TILE = track(base("ceiling_tile", Material.ROCK, SoundType.STONE, 2.0f, 0.0f));
         ModBlocks.FLUORESCENT_LIGHT = track(new BlockFluorescentLight("fluorescent_light"));
         ModBlocks.RED_WALLPAPER = track(base("red_wallpaper", Material.WOOD, SoundType.CLOTH, 2.5f, 0.25f));
+        ModBlocks.STAINED_CARPET = track(base("stained_carpet", Material.CLOTH, SoundType.CLOTH, 1.4f, 0.0f));
+        ModBlocks.TORN_WALLPAPER = track(base("torn_wallpaper", Material.WOOD, SoundType.CLOTH, 1.8f, 0.0f));
+        ModBlocks.BLACK_PILLAR = track(base("black_pillar", Material.ROCK, SoundType.STONE, 3.5f, 0.0f));
+        ModBlocks.VENT_GRATE = track(base("vent_grate", Material.IRON, SoundType.METAL, 2.5f, 0.0f));
+        ModBlocks.BROKEN_CEILING = track(base("broken_ceiling", Material.ROCK, SoundType.STONE, 1.6f, 0.0f));
 
         ModBlocks.INDUSTRIAL_CONCRETE = track(base("industrial_concrete", Material.ROCK, SoundType.STONE, 4.0f, 0.0f));
         ModBlocks.CONCRETE_FLOOR = track(base("concrete_floor", Material.ROCK, SoundType.STONE, 3.5f, 0.0f));
         ModBlocks.WET_CONCRETE = track(base("wet_concrete", Material.ROCK, SoundType.SLIME, 3.0f, 0.0f));
         ModBlocks.INDUSTRIAL_LAMP = track(base("industrial_lamp", Material.IRON, SoundType.GLASS, 2.0f, 0.9f));
         ModBlocks.SUPPLY_CRATE = track(new BlockSupplyCrate("supply_crate"));
+        ModBlocks.CAUTION_STRIPE = track(base("caution_stripe", Material.ROCK, SoundType.STONE, 3.0f, 0.05f));
+        ModBlocks.METAL_SHELVING = track(base("metal_shelving", Material.IRON, SoundType.METAL, 2.5f, 0.0f));
+        ModBlocks.HANGING_CABLE = track(new BlockCrossDeco("hanging_cable", Material.CLOTH, SoundType.CLOTH, 0.4f, 0.0f, true));
+        ModBlocks.SHIPPING_PALLET = track(base("shipping_pallet", Material.WOOD, SoundType.WOOD, 1.5f, 0.0f));
 
         ModBlocks.MAINTENANCE_BRICK = track(base("maintenance_brick", Material.ROCK, SoundType.STONE, 4.5f, 0.0f));
         ModBlocks.RUSTED_GRATE = track(base("rusted_grate", Material.IRON, SoundType.METAL, 3.5f, 0.0f));
         ModBlocks.STEAM_PIPE = track(new BlockSteamPipe("steam_pipe"));
+        ModBlocks.VALVE_PIPE = track(new BlockSteamPipe("valve_pipe"));
+        ModBlocks.HOT_GRATE = track(new BlockHotGrate("hot_grate"));
+        ModBlocks.HAZARD_DOOR = track(base("hazard_door", Material.IRON, SoundType.METAL, 5.0f, 0.1f));
 
         ModBlocks.POOL_TILE_WHITE = track(new BlockBase("pool_tile_white", Material.ROCK, SoundType.STONE, 2.5f, 0.2f, ModItems.POOL_SHARD, 0.08f));
         ModBlocks.POOL_TILE_CYAN = track(new BlockBase("pool_tile_cyan", Material.ROCK, SoundType.STONE, 2.5f, 0.25f, ModItems.POOL_SHARD, 0.08f));
         ModBlocks.POOL_TILE_DEEP = track(new BlockBase("pool_tile_deep", Material.ROCK, SoundType.STONE, 3.0f, 0.0f, ModItems.POOL_SHARD, 0.06f));
         ModBlocks.SKYLIGHT_GLASS = track(base("skylight_glass", Material.GLASS, SoundType.GLASS, 1.5f, 1.0f));
+        ModBlocks.POOL_TILE_MOSAIC = track(new BlockBase("pool_tile_mosaic", Material.ROCK, SoundType.STONE, 2.5f, 0.3f, ModItems.POOL_SHARD, 0.06f));
+        ModBlocks.POOL_DRAIN = track(new BlockPoolDrain("pool_drain"));
+        ModBlocks.POOL_LADDER = track(new BlockPoolLadder("pool_ladder"));
+        ModBlocks.TILE_PILLAR = track(base("tile_pillar", Material.ROCK, SoundType.STONE, 3.0f, 0.15f));
+        ModBlocks.DARK_POOL_TILE = track(new BlockBase("dark_pool_tile", Material.ROCK, SoundType.STONE, 3.0f, 0.0f, ModItems.POOL_SHARD, 0.04f));
 
         ModBlocks.OFFICE_WALL = track(base("office_wall", Material.ROCK, SoundType.STONE, 2.5f, 0.0f));
         ModBlocks.OFFICE_CARPET = track(base("office_carpet", Material.CLOTH, SoundType.CLOTH, 1.5f, 0.0f));
         ModBlocks.RAIN_WINDOW = track(base("rain_window", Material.GLASS, SoundType.GLASS, 2.0f, 0.6f));
         ModBlocks.OFFICE_PARTITION = track(base("office_partition", Material.WOOD, SoundType.WOOD, 1.8f, 0.0f));
         ModBlocks.WATER_COOLER = track(new BlockWaterCooler("water_cooler"));
+        ModBlocks.FILING_CABINET = track(new BlockFilingCabinet("filing_cabinet"));
+        ModBlocks.OFFICE_DESK = track(base("office_desk", Material.WOOD, SoundType.WOOD, 2.0f, 0.0f));
+        ModBlocks.CRT_MONITOR = track(base("crt_monitor", Material.IRON, SoundType.GLASS, 1.8f, 0.55f));
 
         ModBlocks.HOTEL_WALLPAPER = track(base("hotel_wallpaper", Material.WOOD, SoundType.CLOTH, 2.5f, 0.0f));
         ModBlocks.HOTEL_CARPET = track(base("hotel_carpet", Material.CLOTH, SoundType.CLOTH, 1.8f, 0.0f));
         ModBlocks.HOTEL_WOOD = track(base("hotel_wood", Material.WOOD, SoundType.WOOD, 3.0f, 0.0f));
         ModBlocks.HOTEL_SCONCE = track(base("hotel_sconce", Material.IRON, SoundType.GLASS, 1.5f, 0.85f));
+        ModBlocks.VELVET_CURTAIN = track(base("velvet_curtain", Material.CLOTH, SoundType.CLOTH, 1.2f, 0.0f));
+        ModBlocks.BRASS_RAILING = track(new BlockCrossDeco("brass_railing", Material.IRON, SoundType.METAL, 2.0f, 0.0f, false));
+        ModBlocks.GRAMOPHONE = track(new BlockGramophone("gramophone"));
 
         ModBlocks.PLASTIC_GRASS = track(base("plastic_grass", Material.GRASS, SoundType.GROUND, 1.2f, 0.0f));
         ModBlocks.DREAM_PLASTER = track(base("dream_plaster", Material.ROCK, SoundType.STONE, 2.0f, 0.0f));
         ModBlocks.PASTEL_ROOF = track(base("pastel_roof", Material.WOOD, SoundType.WOOD, 2.0f, 0.0f));
         ModBlocks.DREAM_LAMP = track(base("dream_lamp", Material.GLASS, SoundType.GLASS, 1.5f, 1.0f));
+        ModBlocks.PASTEL_WALL_BLUE = track(base("pastel_wall_blue", Material.ROCK, SoundType.STONE, 2.0f, 0.15f));
+        ModBlocks.PASTEL_WALL_YELLOW = track(base("pastel_wall_yellow", Material.ROCK, SoundType.STONE, 2.0f, 0.15f));
+        ModBlocks.TOY_FENCE = track(new BlockCrossDeco("toy_fence", Material.WOOD, SoundType.WOOD, 1.0f, 0.0f, false));
+        ModBlocks.CASTLE_STONE = track(base("castle_stone", Material.ROCK, SoundType.STONE, 4.0f, 0.0f));
 
         ModBlocks.ASPHALT_ROAD = track(base("asphalt_road", Material.ROCK, SoundType.STONE, 4.0f, 0.0f));
         ModBlocks.SIDEWALK_TILE = track(base("sidewalk_tile", Material.ROCK, SoundType.STONE, 3.0f, 0.0f));
         ModBlocks.TOWER_GLASS = track(base("tower_glass", Material.GLASS, SoundType.GLASS, 2.5f, 0.1f));
         ModBlocks.NEON_PANEL_CYAN = track(new BlockBase("neon_panel_cyan", Material.GLASS, SoundType.GLASS, 1.5f, 1.0f, ModItems.NEON_CORE, 0.07f));
         ModBlocks.NEON_PANEL_MAGENTA = track(new BlockBase("neon_panel_magenta", Material.GLASS, SoundType.GLASS, 1.5f, 1.0f, ModItems.NEON_CORE, 0.07f));
+        ModBlocks.ROAD_CROSSWALK = track(base("road_crosswalk", Material.ROCK, SoundType.STONE, 3.5f, 0.0f));
+        ModBlocks.NEON_SIGN_AMBER = track(new BlockBase("neon_sign_amber", Material.GLASS, SoundType.GLASS, 1.2f, 1.0f, ModItems.NEON_CORE, 0.04f));
+        ModBlocks.VENDING_MACHINE = track(new BlockVendingMachine("vending_machine"));
+        ModBlocks.METRO_TILE = track(base("metro_tile", Material.ROCK, SoundType.STONE, 3.0f, 0.05f));
 
         ModBlocks.GLITCH_SEAM = track(new BlockGlitchSeam("glitch_seam"));
         ModBlocks.THRESHOLD_DOOR = track(new BlockThresholdDoor("threshold_door"));
