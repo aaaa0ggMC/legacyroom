@@ -7,6 +7,7 @@ import com.aaaa0ggmc.legacyroom.client.render.entity.RenderFaceling;
 import com.aaaa0ggmc.legacyroom.client.render.entity.RenderHound;
 import com.aaaa0ggmc.legacyroom.client.render.entity.RenderHydroWraith;
 import com.aaaa0ggmc.legacyroom.client.render.entity.RenderPartygoer;
+import com.aaaa0ggmc.legacyroom.client.render.entity.RenderPoolSeat;
 import com.aaaa0ggmc.legacyroom.client.render.entity.RenderSmiler;
 import com.aaaa0ggmc.legacyroom.client.render.level.BackroomsSkyRenderer;
 import com.aaaa0ggmc.legacyroom.entity.EntityAnimation;
@@ -16,6 +17,7 @@ import com.aaaa0ggmc.legacyroom.entity.EntityFaceling;
 import com.aaaa0ggmc.legacyroom.entity.EntityHound;
 import com.aaaa0ggmc.legacyroom.entity.EntityHydroWraith;
 import com.aaaa0ggmc.legacyroom.entity.EntityPartygoer;
+import com.aaaa0ggmc.legacyroom.entity.EntityPoolSeat;
 import com.aaaa0ggmc.legacyroom.entity.EntitySmiler;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
@@ -34,6 +36,7 @@ public class ClientProxy extends CommonProxy {
         RenderingRegistry.registerEntityRenderingHandler(EntityDeathmoth.class, RenderDeathmoth::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityAnimation.class, RenderAnimation::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityPartygoer.class, RenderPartygoer::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityPoolSeat.class, RenderPoolSeat::new);
         BackroomsSkyRenderer.attachToWorldProviders();
     }
 

@@ -9,6 +9,7 @@ import com.aaaa0ggmc.legacyroom.entity.EntityFaceling;
 import com.aaaa0ggmc.legacyroom.entity.EntityHound;
 import com.aaaa0ggmc.legacyroom.entity.EntityHydroWraith;
 import com.aaaa0ggmc.legacyroom.entity.EntityPartygoer;
+import com.aaaa0ggmc.legacyroom.entity.EntityPoolSeat;
 import com.aaaa0ggmc.legacyroom.entity.EntitySmiler;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureType;
@@ -30,6 +31,9 @@ public final class ModEntities {
         registerEntity(EntityDeathmoth.class, "deathmoth", 6, 0x4A3018, 0xE0A040);
         registerEntity(EntityAnimation.class, "animation", 7, 0xE8C8A8, 0x6A4038);
         registerEntity(EntityPartygoer.class, "partygoer", 8, 0xF2D020, 0xD02020);
+        EntityRegistry.registerModEntity(new ResourceLocation(LegacyRoomMod.MODID, "pool_seat"),
+                EntityPoolSeat.class, LegacyRoomMod.MODID + ".pool_seat", 9,
+                LegacyRoomMod.instance, 48, 20, false);
     }
 
     /**

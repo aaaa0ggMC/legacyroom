@@ -59,8 +59,7 @@ public final class LegacyBlockFactory {
         ModBlocks.POOL_LADDER = track(new BlockPoolLadder("pool_ladder"));
         ModBlocks.TILE_PILLAR = track(base("tile_pillar", Material.ROCK, SoundType.STONE, 3.0f, 0.0f));
         ModBlocks.DARK_POOL_TILE = track(new BlockBase("dark_pool_tile", Material.ROCK, SoundType.STONE, 3.0f, 0.0f, ModItems.POOL_SHARD, 0.04f));
-        ModBlocks.POOL_LOUNGER = track(new BlockDirectionalShaped("pool_lounger", Material.WOOD, SoundType.WOOD, 1.5f, 0.0f,
-                new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.0D, 0.0D, 0.875D, 0.625D, 1.0D)));
+        ModBlocks.POOL_LOUNGER = track(new BlockPoolLounger("pool_lounger"));
         ModBlocks.DIVING_BOARD = track(new BlockDirectionalShaped("diving_board", Material.IRON, SoundType.METAL, 2.5f, 0.0f,
                 new net.minecraft.util.math.AxisAlignedBB(0.1875D, 0.0D, 0.0D, 0.8125D, 0.5D, 1.0D)));
         ModBlocks.POOL_BUOY_RING = track(new BlockShapedDeco("pool_buoy_ring", Material.CLOTH, SoundType.CLOTH, 0.8f, 0.0f,

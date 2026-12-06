@@ -1,9 +1,13 @@
 package com.aaaa0ggmc.legacyroom.world.gen;
 
 import com.aaaa0ggmc.legacyroom.blocks.BlockDirectionalShaped;
+import com.aaaa0ggmc.legacyroom.blocks.BlockPoolLounger;
+import com.aaaa0ggmc.legacyroom.blocks.BlockPoolLounger.LoungerPart;
 import com.aaaa0ggmc.legacyroom.init.ModBlocks;
+import com.aaaa0ggmc.legacyroom.world.gen.layout.BackroomsNoiseField;
 import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolMegastructureSolver;
 import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolMegastructureSolver.BridgeStyle;
+import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolMegastructureSolver.ColumnProfile;
 import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolMegastructureSolver.CourtyardBridge;
 import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolMegastructureSolver.PlacedPattern;
 import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolMegastructureSolver.SolvedRegion;
@@ -95,6 +99,13 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
                 // Pass 2b: Luminous frosted skylight ceiling coffers so even deep underground stories glow brightly
                 brightenIndoorCeiling(primer, floorY, white, glass);
             }
+
+            // Pass 2c: Architectural perimeter balustrades (glass railings, stainless handrails, or colonnade
+            //          horizon frames) along every exposed rooftop cliff or stepped terrace drop-off!
+            if (region.occupied[cellX][topStory][cellZ] && region.isRooftop[cellX][topStory][cellZ]) {
+                int roofFloorY = PoolMegastructureSolver.BASE_Y + topStory * PoolPattern.CELL_H;
+                dressRooftopRim(primer, region, rx, rz, chunkX, chunkZ, cellX, topStory, cellZ, roofFloorY, white, pillar, glass);
+            }
         }
 
         // Pass 3: Render sweeping 16/32/48-block sky-bridges spanning open void channels & sunken valleys
@@ -122,8 +133,115 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
             fillBox(primer, 2, 64, 6, 4, 65, 10, glass);
             set(primer, 5, 66, 5, state(ModBlocks.POOL_BUOY_RING));
             set(primer, 11, 66, 5, state(ModBlocks.POOL_UMBRELLA));
-            set(primer, 5, 66, 11, BlockDirectionalShaped.withFacing(ModBlocks.POOL_LOUNGER, EnumFacing.NORTH));
+            // 2-block rideable/reclining poolside lounger right beside spawn!
+            set(primer, 5, 66, 11, BlockPoolLounger.withState(ModBlocks.POOL_LOUNGER, EnumFacing.NORTH, LoungerPart.HEAD));
+            set(primer, 5, 66, 10, BlockPoolLounger.withState(ModBlocks.POOL_LOUNGER, EnumFacing.NORTH, LoungerPart.FOOT));
             set(primer, 11, 66, 11, BlockDirectionalShaped.withFacing(ModBlocks.POOL_STEP_BENCH, EnumFacing.NORTH));
+        }
+    }
+
+    /**
+     * Dresses exposed rooftop cliff edges and terrace drop-offs with sleek resort balustrades
+     * (translucent glass railings, parallel stainless handrails, or sculpted colonnade horizon frames)
+     * without blocking sky-bridge landings or overwriting existing rooftop architecture.
+     */
+    private void dressRooftopRim(ChunkPrimer primer, SolvedRegion region, int rx, int rz,
+                                 int chunkX, int chunkZ, int cellX, int topStory, int cellZ,
+                                 int floorY, IBlockState white, IBlockState pillar, IBlockState glass) {
+        int deckY = floorY + 1;
+        if (deckY < 2 || deckY + 6 > 254) return;
+        long h = BackroomsNoiseField.hash2(seed ^ 0x80F7B1L, chunkX, chunkZ);
+        int style = (int) Math.floorMod(h, 3L); // 0=glass balustrade, 1=stainless handrail parapet, 2=colonnade frame
+        ColumnProfile myCp = PoolMegastructureSolver.columnProfile(seed, chunkX, chunkZ);
+        if (myCp.isPeak) {
+            style = ((h & 1L) == 0L) ? 0 : 2; // Citadel peaks favor panoramic glass railings & horizon frames!
+        }
+
+        EnumFacing[] dirs = {EnumFacing.NORTH, EnumFacing.SOUTH, EnumFacing.WEST, EnumFacing.EAST};
+        for (EnumFacing dir : dirs) {
+            int nx = cellX + dir.getXOffset();
+            int nz = cellZ + dir.getZOffset();
+            ColumnProfile nCp = PoolMegastructureSolver.columnProfile(seed, chunkX + dir.getXOffset(), chunkZ + dir.getZOffset());
+            // Only dress exposed edges overlooking open void or a lower terrace!
+            if (!nCp.isVoid() && nCp.topStory >= topStory) {
+                continue;
+            }
+            boolean alongZ = (dir == EnumFacing.NORTH || dir == EnumFacing.SOUTH);
+            boolean bridgedHere;
+            if (nx >= 0 && nx < 4 && nz >= 0 && nz < 4) {
+                bridgedHere = hasBridgeAt(region, nx, topStory, nz, !alongZ);
+            } else {
+                int nRx = rx + (nx < 0 ? -1 : (nx >= 4 ? 1 : 0));
+                int nRz = rz + (nz < 0 ? -1 : (nz >= 4 ? 1 : 0));
+                SolvedRegion nReg = PoolMegastructureSolver.getRegion(seed, nRx, nRz);
+                bridgedHere = hasBridgeAt(nReg, Math.floorMod(nx, 4), topStory, Math.floorMod(nz, 4), !alongZ);
+            }
+
+            int edge = (dir == EnumFacing.NORTH || dir == EnumFacing.WEST) ? 0 : 15;
+            // Handrail facing parallel to the rim edge (NORTH runs along Z, EAST runs along X)
+            IBlockState rail = BlockDirectionalShaped.withFacing(ModBlocks.POOL_HANDRAIL,
+                    alongZ ? EnumFacing.EAST : EnumFacing.NORTH);
+
+            for (int t = 0; t < 16; t++) {
+                // Leave clean 6-wide walk-on entrance when a sky-bridge connects to this rooftop edge
+                if (bridgedHere && t >= 5 && t <= 10) {
+                    continue;
+                }
+                int lx = alongZ ? t : edge;
+                int lz = alongZ ? edge : t;
+                IBlockState floor = primer.getBlockState(lx, deckY, lz);
+                if (!floor.getMaterial().isSolid() || !floor.isOpaqueCube()) {
+                    continue; // Never place railings over water or openings
+                }
+                if (primer.getBlockState(lx, deckY + 1, lz) != AIR) {
+                    continue; // Preserve existing rooftop arches/columns/props
+                }
+
+                if (style == 0) {
+                    // Style 0: Sleek Resort Glass Balustrade with corner piers & mid bollards
+                    if (t == 0 || t == 15) {
+                        set(primer, lx, deckY + 1, lz, pillar);
+                        set(primer, lx, deckY + 2, lz, white);
+                    } else if (t == 5 || t == 10) {
+                        set(primer, lx, deckY + 1, lz, pillar);
+                    } else {
+                        set(primer, lx, deckY + 1, lz, glass);
+                    }
+                } else if (style == 1) {
+                    // Style 1: Parallel Stainless Handrails alternating with crisp white plinths
+                    if (t == 0 || t == 15) {
+                        set(primer, lx, deckY + 1, lz, pillar);
+                        set(primer, lx, deckY + 2, lz, white);
+                    } else if (t == 4 || t == 8 || t == 12) {
+                        set(primer, lx, deckY + 1, lz, white);
+                    } else {
+                        set(primer, lx, deckY + 1, lz, rail);
+                    }
+                } else {
+                    // Style 2: Mediterranean Colonnade Horizon Frame (twin fluted columns + sky lintel + handrails)
+                    if (t == 3 || t == 12) {
+                        fillColumn(primer, lx, deckY + 1, deckY + 4, lz, pillar);
+                    } else if (t == 0 || t == 15) {
+                        set(primer, lx, deckY + 1, lz, white);
+                    } else {
+                        set(primer, lx, deckY + 1, lz, rail);
+                    }
+                }
+            }
+            // Add slender white horizon lintel beam atop twin columns for Style 2 (when unbridged)
+            if (style == 2 && !bridgedHere) {
+                boolean leftOk = primer.getBlockState(alongZ ? 3 : edge, deckY + 4, alongZ ? edge : 3) == pillar;
+                boolean rightOk = primer.getBlockState(alongZ ? 12 : edge, deckY + 4, alongZ ? edge : 12) == pillar;
+                if (leftOk && rightOk) {
+                    for (int t = 3; t <= 12; t++) {
+                        int lx = alongZ ? t : edge;
+                        int lz = alongZ ? edge : t;
+                        if (primer.getBlockState(lx, deckY + 5, lz) == AIR) {
+                            set(primer, lx, deckY + 5, lz, (t == 7 || t == 8) ? glass : white);
+                        }
+                    }
+                }
+            }
         }
     }
 

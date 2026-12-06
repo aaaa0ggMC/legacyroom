@@ -1,5 +1,7 @@
 package com.aaaa0ggmc.legacyroom.blocks;
 
+import com.aaaa0ggmc.legacyroom.entity.EntityPoolSeat;
+import com.aaaa0ggmc.legacyroom.init.ModBlocks;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.SoundType;
@@ -8,6 +10,7 @@ import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -118,6 +121,17 @@ public class BlockDirectionalShaped extends BlockBase {
     @Override
     public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         return passable ? NULL_AABB : getBoundingBox(state, world, pos);
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (this == ModBlocks.POOL_STEP_BENCH || this == ModBlocks.OFFICE_CHAIR) {
+            float yaw = state.getValue(FACING).getHorizontalAngle();
+            double yOff = (this == ModBlocks.OFFICE_CHAIR) ? 0.42D : 0.36D;
+            return EntityPoolSeat.sit(world, pos, player, pos.getX() + 0.5D, pos.getY() + yOff, pos.getZ() + 0.5D, yaw, false);
+        }
+        return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
     }
 
     @Override

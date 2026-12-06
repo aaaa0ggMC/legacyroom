@@ -2,7 +2,9 @@ package com.aaaa0ggmc.legacyroom.init;
 
 import com.aaaa0ggmc.legacyroom.LegacyRoomMod;
 import com.aaaa0ggmc.legacyroom.blocks.BlockPoolLadder;
+import com.aaaa0ggmc.legacyroom.blocks.BlockPoolLounger;
 import com.aaaa0ggmc.legacyroom.blocks.LegacyBlockFactory;
+import com.aaaa0ggmc.legacyroom.items.ItemPoolLounger;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.block.statemap.StateMap;
 import net.minecraft.item.Item;
@@ -148,7 +150,7 @@ public final class ModBlocks {
     public static void onRegisterItemBlocks(RegistryEvent.Register<Item> event) {
         ensureInitialized();
         for (Block b : ALL_BLOCKS) {
-            ItemBlock ib = new ItemBlock(b);
+            ItemBlock ib = (b instanceof BlockPoolLounger) ? new ItemPoolLounger(b) : new ItemBlock(b);
             ib.setRegistryName(b.getRegistryName());
             event.getRegistry().register(ib);
         }

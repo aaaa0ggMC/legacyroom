@@ -2,6 +2,8 @@ package com.aaaa0ggmc.legacyroom.world.gen.pool;
 
 import com.aaaa0ggmc.legacyroom.blocks.BlockDirectionalShaped;
 import com.aaaa0ggmc.legacyroom.blocks.BlockPoolLadder;
+import com.aaaa0ggmc.legacyroom.blocks.BlockPoolLounger;
+import com.aaaa0ggmc.legacyroom.blocks.BlockPoolLounger.LoungerPart;
 import com.aaaa0ggmc.legacyroom.init.ModBlocks;
 import com.aaaa0ggmc.legacyroom.world.gen.layout.BackroomsNoiseField;
 import com.google.gson.JsonArray;
@@ -304,6 +306,35 @@ public final class PoolPattern {
                             // Pool/drop lies to West or East -> edge runs North-South -> rail bar runs along Z (NORTH)
                             g[x][y][z] = BlockDirectionalShaped.withFacing(blk, EnumFacing.NORTH);
                         }
+                    } else if (blk instanceof BlockPoolLounger) {
+                        // Already paired FOOT placed by an earlier HEAD — keep intact!
+                        if (g[x][y][z].getValue(BlockPoolLounger.PART) == LoungerPart.FOOT) {
+                            continue;
+                        }
+                        if (y == 0 || !isSolid(g, x, y - 1, z)) {
+                            g[x][y][z] = Blocks.AIR.getDefaultState();
+                            continue;
+                        }
+                        // Find a direction where BOTH HEAD and FOOT rest on solid dry floor with zero overhang!
+                        EnumFacing pref = g[x][y][z].getValue(BlockPoolLounger.FACING);
+                        EnumFacing[] order = {pref, pref.rotateY(), pref.getOpposite(), pref.rotateYCCW()};
+                        boolean placedPair = false;
+                        for (EnumFacing f : order) {
+                            int fx = x + f.getXOffset();
+                            int fz = z + f.getZOffset();
+                            if (fx >= 0 && fx < sx && fz >= 0 && fz < sz
+                                    && isSolid(g, fx, y - 1, fz)
+                                    && g[fx][y][fz].getMaterial() == Material.AIR) {
+                                g[x][y][z] = BlockPoolLounger.withState(blk, f, LoungerPart.HEAD);
+                                g[fx][y][fz] = BlockPoolLounger.withState(blk, f, LoungerPart.FOOT);
+                                placedPair = true;
+                                break;
+                            }
+                        }
+                        if (!placedPair) {
+                            // No 2-block solid support available -> fall back cleanly to 1-block bench (zero floating!)
+                            g[x][y][z] = BlockDirectionalShaped.withFacing(ModBlocks.POOL_STEP_BENCH, pref);
+                        }
                     } else if (isDryFloorProp(blk)) {
                         if (y == 0 || !isSolid(g, x, y - 1, z)) {
                             g[x][y][z] = Blocks.AIR.getDefaultState();
@@ -420,23 +451,68 @@ public final class PoolPattern {
             }
         }
 
-        // Apply deterministic poi_slots
+        // Apply deterministic poi_slots (with anti-floating 2-block support for pool_lounger!)
         for (int pi = 0; pi < poiSlots.size(); pi++) {
             PoiSlot poi = poiSlots.get(pi);
             if (poi.x < px0 || poi.x > px1 || poi.z < pz0 || poi.z > pz1 || poi.pool.isEmpty()) {
                 continue;
             }
             int wy = originY + poi.y;
-            if (wy < 1 || wy > 254) continue;
+            if (wy < 2 || wy > 254) continue;
             double roll = BackroomsNoiseField.unit3(instanceSeed ^ 0x9010L, poi.x, poi.y, poi.z + pi * 17);
             if (roll < poi.chance) {
                 long h = BackroomsNoiseField.hash3(instanceSeed ^ 0x9011L, poi.x, poi.y, poi.z + pi * 31);
                 String pick = poi.pool.get((int) Math.floorMod(h, (long) poi.pool.size()));
                 int lx = originX + poi.x - chunkOffX;
                 int lz = originZ + poi.z - chunkOffZ;
-                primer.setBlockState(lx, wy, lz, resolveState(pick, poi.facing));
+                if (primer.getBlockState(lx, wy, lz).getMaterial() != Material.AIR) {
+                    continue; // Don't overwrite an already-placed 2-block lounger foot or prop!
+                }
+                IBlockState st = resolveState(pick, poi.facing);
+                if (st.getBlock() instanceof BlockPoolLounger) {
+                    EnumFacing pref = poi.facing != null ? poi.facing : EnumFacing.NORTH;
+                    EnumFacing[] order = {pref, pref.rotateY(), pref.getOpposite(), pref.rotateYCCW()};
+                    boolean placedLounger = false;
+                    if (isPrimerSolid(primer, lx, wy - 1, lz)) {
+                        for (EnumFacing f : order) {
+                            int flx = lx + f.getXOffset();
+                            int flz = lz + f.getZOffset();
+                            if (flx >= 0 && flx <= 15 && flz >= 0 && flz <= 15
+                                    && isPrimerSolid(primer, flx, wy - 1, flz)
+                                    && primer.getBlockState(flx, wy, flz).getMaterial() == Material.AIR) {
+                                primer.setBlockState(lx, wy, lz, BlockPoolLounger.withState(st.getBlock(), f, LoungerPart.HEAD));
+                                primer.setBlockState(flx, wy, flz, BlockPoolLounger.withState(st.getBlock(), f, LoungerPart.FOOT));
+                                placedLounger = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!placedLounger && isPrimerSolid(primer, lx, wy - 1, lz)) {
+                        // Graceful fallback to another dry prop in the POI pool (or step bench)
+                        IBlockState fb = BlockDirectionalShaped.withFacing(ModBlocks.POOL_STEP_BENCH, pref);
+                        for (String alt : poi.pool) {
+                            IBlockState as = resolveState(alt, pref);
+                            if (!(as.getBlock() instanceof BlockPoolLounger)) {
+                                fb = as;
+                                break;
+                            }
+                        }
+                        primer.setBlockState(lx, wy, lz, fb);
+                    }
+                } else {
+                    if (isDryFloorProp(st.getBlock()) && !isPrimerSolid(primer, lx, wy - 1, lz)) {
+                        continue;
+                    }
+                    primer.setBlockState(lx, wy, lz, st);
+                }
             }
         }
+    }
+
+    private static boolean isPrimerSolid(ChunkPrimer primer, int lx, int wy, int lz) {
+        if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || wy < 0 || wy > 255) return false;
+        IBlockState s = primer.getBlockState(lx, wy, lz);
+        return s.getMaterial().isSolid() && s.isOpaqueCube();
     }
 
     // ---------------------------------------------------------------------
@@ -690,6 +766,9 @@ public final class PoolPattern {
         if (b == null) return Blocks.AIR.getDefaultState();
         if (facing != null && b instanceof BlockDirectionalShaped) {
             return BlockDirectionalShaped.withFacing(b, facing);
+        }
+        if (facing != null && b instanceof BlockPoolLounger) {
+            return BlockPoolLounger.withState(b, facing, LoungerPart.HEAD);
         }
         if (facing != null && b instanceof BlockPoolLadder) {
             return BlockPoolLadder.withState(b, facing, false);
