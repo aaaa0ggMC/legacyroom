@@ -69,8 +69,8 @@ public final class LegacyRoomConfig {
     }
 
     public static final class ClientRender {
-        @Config.Comment("Enable subtle screen-space atmosphere overlay (VHS scanlines, vignette, mist). Safe to disable if using heavy shaders.")
-        public boolean enableAtmosphereOverlay = true;
+        @Config.Comment("Reserved option (2D screen-space border overlay is disabled in favor of pure 3D fog/sky).")
+        public boolean enableAtmosphereOverlay = false;
 
         @Config.Comment("Overall opacity multiplier for the screen-space atmosphere overlay.")
         @Config.RangeDouble(min = 0.0, max = 1.5)

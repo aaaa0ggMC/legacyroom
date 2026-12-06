@@ -69,30 +69,7 @@ public final class BackroomsRenderHandler {
 
     @SubscribeEvent
     public static void onOverlayPre(RenderGameOverlayEvent.Pre event) {
-        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL) {
-            return;
-        }
-        if (!LegacyRoomConfig.clientRender.enableAtmosphereOverlay) {
-            return;
-        }
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.player == null || mc.world == null || mc.gameSettings.hideGUI) {
-            return;
-        }
-        LevelId level = LevelId.fromDimensionId(mc.player.dimension);
-        if (level == null) {
-            return;
-        }
-        float intensity = (float) LegacyRoomConfig.clientRender.overlayIntensity;
-        if (intensity <= 0.001F) {
-            return;
-        }
-        long t0 = com.aaaa0ggmc.legacyroom.core.ProfilerBridge.begin();
-        try {
-            drawAtmosphere(mc, level, intensity, event.getPartialTicks());
-        } finally {
-            com.aaaa0ggmc.legacyroom.core.ProfilerBridge.end("legacyroom:overlay_render", t0);
-        }
+        // Removed rectangular 2D vignette/scanline strips: rely on 3D fog, sky, lighting, and particles.
     }
 
     private static void drawAtmosphere(Minecraft mc, LevelId level, float intensity, float partialTicks) {
