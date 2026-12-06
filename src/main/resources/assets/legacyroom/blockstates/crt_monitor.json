@@ -1,7 +1,19 @@
 {
   "variants": {
-    "normal": {
+    "facing=north": {
       "model": "legacyroom:crt_monitor"
+    },
+    "facing=east": {
+      "model": "legacyroom:crt_monitor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:crt_monitor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:crt_monitor",
+      "y": 270
     }
   }
 }

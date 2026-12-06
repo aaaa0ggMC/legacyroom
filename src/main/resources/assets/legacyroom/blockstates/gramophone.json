@@ -1,7 +1,19 @@
 {
   "variants": {
-    "normal": {
+    "facing=north": {
       "model": "legacyroom:gramophone"
+    },
+    "facing=east": {
+      "model": "legacyroom:gramophone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:gramophone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:gramophone",
+      "y": 270
     }
   }
 }

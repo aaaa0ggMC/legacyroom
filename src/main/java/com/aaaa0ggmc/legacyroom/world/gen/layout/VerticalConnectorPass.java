@@ -538,17 +538,18 @@ public final class VerticalConnectorPass {
         IBlockState trim = orAir(palette.trim);
         IBlockState air = Blocks.AIR.getDefaultState();
 
-        // Punch the shaft from just above this story's floor through the next story's floor slab,
-        // including this story's ceiling and crawlspace.
+        // Punch the shaft from just above this story's floor all the way up to the upper story's real ceiling,
+        // clearing any Pass-1 pillars/walls that would otherwise stand inside the open atrium shaft.
+        int upperCeilY = findCeilingYRaw(primer, (x0 + x1) / 2, (z0 + z1) / 2, topFloorY, topFloorY - floorY);
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
-                for (int y = floorY + 1; y <= topFloorY; y++) {
+                for (int y = floorY + 1; y < upperCeilY; y++) {
                     putRaw(primer, x, y, z, air);
                 }
             }
         }
 
-        // Rail ring on the upper floor, one block outside the hole.
+        // Rail ring on the upper floor, one block outside the hole, plus clean walkable perimeter around it.
         int rx0 = x0 - 1;
         int rx1 = x1 + 1;
         int rz0 = z0 - 1;
@@ -561,7 +562,21 @@ public final class VerticalConnectorPass {
                 }
                 putRaw(primer, x, topFloorY, z, floor);
                 putRaw(primer, x, topFloorY + 1, z, rail);
-                clearRaw(primer, x, topFloorY + 2, topFloorY + HEADROOM, z);
+                clearRaw(primer, x, topFloorY + 2, upperCeilY - 1, z);
+            }
+        }
+        // Clear 1-block-wide walkable promenade just outside the rail ring so upper-story walls never block it.
+        int wx0 = Math.max(1, rx0 - 1);
+        int wx1 = Math.min(14, rx1 + 1);
+        int wz0 = Math.max(1, rz0 - 1);
+        int wz1 = Math.min(14, rz1 + 1);
+        for (int x = wx0; x <= wx1; x++) {
+            for (int z = wz0; z <= wz1; z++) {
+                if (x >= rx0 && x <= rx1 && z >= rz0 && z <= rz1) {
+                    continue;
+                }
+                putRaw(primer, x, topFloorY, z, floor);
+                clearRaw(primer, x, topFloorY + 1, upperCeilY - 1, z);
             }
         }
 
@@ -581,10 +596,9 @@ public final class VerticalConnectorPass {
 
         // Embed a pair of lights flush into the upper story's real ceiling above the atrium rim
         // (never hang a floating block below the ceiling).
-        int ceilY = findCeilingYRaw(primer, rx0 + 2, rz0, topFloorY, topFloorY - floorY);
         if (light.getBlock() != Blocks.AIR) {
-            putRaw(primer, rx0 + 2, ceilY, rz0, light);
-            putRaw(primer, rx1 - 2, ceilY, rz1, light);
+            putRaw(primer, rx0 + 2, upperCeilY, rz0, light);
+            putRaw(primer, rx1 - 2, upperCeilY, rz1, light);
         }
     }
 

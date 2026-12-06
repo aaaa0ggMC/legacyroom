@@ -1,7 +1,19 @@
 {
   "variants": {
-    "normal": {
+    "facing=north": {
       "model": "legacyroom:filing_cabinet"
+    },
+    "facing=east": {
+      "model": "legacyroom:filing_cabinet",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:filing_cabinet",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:filing_cabinet",
+      "y": 270
     }
   }
 }

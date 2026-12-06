@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "legacyroom:pool_lounger"
+    },
+    "facing=east": {
+      "model": "legacyroom:pool_lounger",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:pool_lounger",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:pool_lounger",
+      "y": 270
+    }
+  }
+}

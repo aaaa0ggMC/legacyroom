@@ -1,7 +1,19 @@
 {
   "variants": {
-    "normal": {
+    "facing=north": {
       "model": "legacyroom:exit_sign"
+    },
+    "facing=east": {
+      "model": "legacyroom:exit_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:exit_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:exit_sign",
+      "y": 270
     }
   }
 }

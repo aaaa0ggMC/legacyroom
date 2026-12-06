@@ -1,0 +1,76 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "legacyroom:blocks/mat_clock_face",
+    "rim": "legacyroom:blocks/mat_dark_steel",
+    "face": "legacyroom:blocks/mat_clock_face"
+  },
+  "elements": [
+    {
+      "from": [
+        3.5,
+        3.5,
+        14.2
+      ],
+      "to": [
+        12.5,
+        12.5,
+        16.0
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "down": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        4.2,
+        4.2,
+        13.7
+      ],
+      "to": [
+        11.8,
+        11.8,
+        14.2
+      ],
+      "shade": true,
+      "faces": {
+        "north": {
+          "texture": "#face"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "down": {
+          "texture": "#rim"
+        }
+      }
+    }
+  ]
+}

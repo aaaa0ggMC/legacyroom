@@ -60,6 +60,14 @@ public final class ModBlocks {
     public static Block POOL_LADDER;
     public static Block TILE_PILLAR;
     public static Block DARK_POOL_TILE;
+    public static Block POOL_LOUNGER;
+    public static Block DIVING_BOARD;
+    public static Block POOL_BUOY_RING;
+    public static Block POOL_LANE_ROPE;
+    public static Block POOL_SHOWER;
+    public static Block POOL_HANDRAIL;
+    public static Block POOL_STEP_BENCH;
+    public static Block POOL_UMBRELLA;
 
     // Level 4 — Abandoned Office
     public static Block OFFICE_WALL;
@@ -70,6 +78,10 @@ public final class ModBlocks {
     public static Block FILING_CABINET;
     public static Block OFFICE_DESK;
     public static Block CRT_MONITOR;
+    public static Block OFFICE_CHAIR;
+    public static Block COPY_MACHINE;
+    public static Block OFFICE_PLANT;
+    public static Block WALL_CLOCK;
 
     // Level 5 — Terror Hotel
     public static Block HOTEL_WALLPAPER;

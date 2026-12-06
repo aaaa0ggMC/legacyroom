@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "legacyroom:diving_board"
+    },
+    "facing=east": {
+      "model": "legacyroom:diving_board",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:diving_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:diving_board",
+      "y": 270
+    }
+  }
+}

@@ -1,7 +1,19 @@
 {
   "variants": {
-    "normal": {
+    "facing=north": {
       "model": "legacyroom:hotel_sconce"
+    },
+    "facing=east": {
+      "model": "legacyroom:hotel_sconce",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:hotel_sconce",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:hotel_sconce",
+      "y": 270
     }
   }
 }

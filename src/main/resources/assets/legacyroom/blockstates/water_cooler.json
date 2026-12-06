@@ -1,19 +1,64 @@
 {
   "variants": {
-    "charges=0": {
+    "charges=0,facing=north": {
       "model": "legacyroom:water_cooler"
     },
-    "charges=1": {
+    "charges=0,facing=east": {
+      "model": "legacyroom:water_cooler",
+      "y": 90
+    },
+    "charges=0,facing=south": {
+      "model": "legacyroom:water_cooler",
+      "y": 180
+    },
+    "charges=0,facing=west": {
+      "model": "legacyroom:water_cooler",
+      "y": 270
+    },
+    "charges=1,facing=north": {
       "model": "legacyroom:water_cooler"
     },
-    "charges=2": {
+    "charges=1,facing=east": {
+      "model": "legacyroom:water_cooler",
+      "y": 90
+    },
+    "charges=1,facing=south": {
+      "model": "legacyroom:water_cooler",
+      "y": 180
+    },
+    "charges=1,facing=west": {
+      "model": "legacyroom:water_cooler",
+      "y": 270
+    },
+    "charges=2,facing=north": {
       "model": "legacyroom:water_cooler"
     },
-    "charges=3": {
+    "charges=2,facing=east": {
+      "model": "legacyroom:water_cooler",
+      "y": 90
+    },
+    "charges=2,facing=south": {
+      "model": "legacyroom:water_cooler",
+      "y": 180
+    },
+    "charges=2,facing=west": {
+      "model": "legacyroom:water_cooler",
+      "y": 270
+    },
+    "charges=3,facing=north": {
       "model": "legacyroom:water_cooler"
     },
-    "normal": {
-      "model": "legacyroom:water_cooler"
+    "charges=3,facing=east": {
+      "model": "legacyroom:water_cooler",
+      "y": 90
+    },
+    "charges=3,facing=south": {
+      "model": "legacyroom:water_cooler",
+      "y": 180
+    },
+    "charges=3,facing=west": {
+      "model": "legacyroom:water_cooler",
+      "y": 270
     }
   }
 }

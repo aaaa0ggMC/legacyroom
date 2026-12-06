@@ -1,9 +1,6 @@
 package com.aaaa0ggmc.legacyroom.blocks;
 
-import com.aaaa0ggmc.legacyroom.LegacyRoomMod;
-import com.aaaa0ggmc.legacyroom.LegacyRoomTab;
 import com.aaaa0ggmc.legacyroom.init.ModItems;
-import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -16,26 +13,20 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /**
- * Glowing vending machine. Iron nuggets or gold nuggets always vend almond water.
- * An empty hand has a 25% chance, throttled to once per 200 ticks.
+ * Directional glowing 3D vending machine.
  */
-public class BlockVendingMachine extends Block {
+public class BlockVendingMachine extends BlockDirectionalShaped {
 
     private static final int FREE_COOLDOWN = 200;
+    private static final AxisAlignedBB VEND_BOX = new AxisAlignedBB(0.0625D, 0.0D, 0.125D, 0.9375D, 1.0D, 0.9375D);
 
     public BlockVendingMachine(String name) {
-        super(Material.IRON);
-        setSoundType(SoundType.METAL);
-        setRegistryName(LegacyRoomMod.MODID, name);
-        setTranslationKey(LegacyRoomMod.MODID + "." + name);
-        setCreativeTab(LegacyRoomTab.INSTANCE);
-        setHardness(4.0f);
-        setResistance(12.0f);
-        setLightLevel(0.65f);
+        super(name, Material.IRON, SoundType.METAL, 4.0f, 0.65f, VEND_BOX);
     }
 
     @Override
@@ -85,15 +76,5 @@ public class BlockVendingMachine extends Block {
             drop.setDefaultPickupDelay();
             world.spawnEntity(drop);
         }
-    }
-
-    @Override
-    public boolean isOpaqueCube(IBlockState state) {
-        return false;
-    }
-
-    @Override
-    public boolean isFullCube(IBlockState state) {
-        return false;
     }
 }

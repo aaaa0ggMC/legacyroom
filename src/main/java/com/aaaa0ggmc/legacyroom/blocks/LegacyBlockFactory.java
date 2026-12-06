@@ -53,35 +53,59 @@ public final class LegacyBlockFactory {
         ModBlocks.POOL_TILE_WHITE = track(new BlockBase("pool_tile_white", Material.ROCK, SoundType.STONE, 2.5f, 0.2f, ModItems.POOL_SHARD, 0.08f));
         ModBlocks.POOL_TILE_CYAN = track(new BlockBase("pool_tile_cyan", Material.ROCK, SoundType.STONE, 2.5f, 0.25f, ModItems.POOL_SHARD, 0.08f));
         ModBlocks.POOL_TILE_DEEP = track(new BlockBase("pool_tile_deep", Material.ROCK, SoundType.STONE, 3.0f, 0.0f, ModItems.POOL_SHARD, 0.06f));
-        ModBlocks.SKYLIGHT_GLASS = track(base("skylight_glass", Material.GLASS, SoundType.GLASS, 1.5f, 1.0f));
+        ModBlocks.SKYLIGHT_GLASS = track(new BlockBackroomsGlass("skylight_glass", 1.5f, 1.0f));
         ModBlocks.POOL_TILE_MOSAIC = track(new BlockBase("pool_tile_mosaic", Material.ROCK, SoundType.STONE, 2.5f, 0.3f, ModItems.POOL_SHARD, 0.06f));
         ModBlocks.POOL_DRAIN = track(new BlockPoolDrain("pool_drain"));
         ModBlocks.POOL_LADDER = track(new BlockPoolLadder("pool_ladder"));
         ModBlocks.TILE_PILLAR = track(base("tile_pillar", Material.ROCK, SoundType.STONE, 3.0f, 0.15f));
         ModBlocks.DARK_POOL_TILE = track(new BlockBase("dark_pool_tile", Material.ROCK, SoundType.STONE, 3.0f, 0.0f, ModItems.POOL_SHARD, 0.04f));
+        ModBlocks.POOL_LOUNGER = track(new BlockDirectionalShaped("pool_lounger", Material.WOOD, SoundType.WOOD, 1.5f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.0D, 0.0D, 0.875D, 0.625D, 1.0D)));
+        ModBlocks.DIVING_BOARD = track(new BlockDirectionalShaped("diving_board", Material.IRON, SoundType.METAL, 2.5f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.1875D, 0.0D, 0.0D, 0.8125D, 0.5D, 1.0D)));
+        ModBlocks.POOL_BUOY_RING = track(new BlockShapedDeco("pool_buoy_ring", Material.CLOTH, SoundType.CLOTH, 0.8f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.0D, 0.125D, 0.875D, 0.25D, 0.875D)));
+        ModBlocks.POOL_LANE_ROPE = track(new BlockDirectionalShaped("pool_lane_rope", Material.CLOTH, SoundType.CLOTH, 0.6f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.375D, 0.0D, 0.0D, 0.625D, 0.25D, 1.0D),
+                net.minecraft.util.BlockRenderLayer.CUTOUT, true));
+        ModBlocks.POOL_SHOWER = track(new BlockDirectionalShaped("pool_shower", Material.IRON, SoundType.METAL, 2.5f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.25D, 0.0D, 0.25D, 0.75D, 1.0D, 0.875D)));
+        ModBlocks.POOL_HANDRAIL = track(new BlockDirectionalShaped("pool_handrail", Material.IRON, SoundType.METAL, 2.5f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.375D, 0.0D, 0.0625D, 0.625D, 0.9375D, 0.9375D)));
+        ModBlocks.POOL_STEP_BENCH = track(new BlockDirectionalShaped("pool_step_bench", Material.ROCK, SoundType.STONE, 2.5f, 0.1f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0D, 0.0D, 0.1875D, 1.0D, 0.5D, 0.8125D)));
+        ModBlocks.POOL_UMBRELLA = track(new BlockShapedDeco("pool_umbrella", Material.CLOTH, SoundType.WOOD, 1.2f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 1.0D, 1.0D)));
 
         ModBlocks.OFFICE_WALL = track(new BlockMarchingSurface("office_wall", Material.ROCK, SoundType.STONE, 2.5f, 0.0f,
                 0x0FF1L, 0.610, 0.042, 0.19, 0.23, BlockMarchingSurface.FaceMode.ALL_6));
         ModBlocks.OFFICE_CARPET = track(base("office_carpet", Material.CLOTH, SoundType.CLOTH, 1.5f, 0.0f));
-        ModBlocks.RAIN_WINDOW = track(base("rain_window", Material.GLASS, SoundType.GLASS, 2.0f, 0.6f));
-        ModBlocks.OFFICE_PARTITION = track(new BlockShapedDeco("office_partition", Material.WOOD, SoundType.WOOD, 1.8f, 0.0f,
-                new net.minecraft.util.math.AxisAlignedBB(0.0D, 0.0D, 0.375D, 1.0D, 1.0D, 0.625D)));
+        ModBlocks.RAIN_WINDOW = track(new BlockBackroomsGlass("rain_window", 2.0f, 0.55f));
+        ModBlocks.OFFICE_PARTITION = track(new BlockOfficePartition("office_partition"));
         ModBlocks.WATER_COOLER = track(new BlockWaterCooler("water_cooler"));
         ModBlocks.FILING_CABINET = track(new BlockFilingCabinet("filing_cabinet"));
-        ModBlocks.OFFICE_DESK = track(new BlockShapedDeco("office_desk", Material.WOOD, SoundType.WOOD, 2.0f, 0.0f,
+        ModBlocks.OFFICE_DESK = track(new BlockDirectionalShaped("office_desk", Material.WOOD, SoundType.WOOD, 2.0f, 0.0f,
                 new net.minecraft.util.math.AxisAlignedBB(0.0D, 0.0D, 0.0625D, 1.0D, 0.9375D, 0.9375D)));
-        ModBlocks.CRT_MONITOR = track(new BlockShapedDeco("crt_monitor", Material.IRON, SoundType.GLASS, 1.8f, 0.55f,
-                new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.0D, 0.125D, 0.875D, 0.875D, 0.875D)));
+        ModBlocks.CRT_MONITOR = track(new BlockDirectionalShaped("crt_monitor", Material.IRON, SoundType.GLASS, 1.8f, 0.55f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0625D, 0.0D, 0.0625D, 0.9375D, 0.875D, 0.9375D)));
+        ModBlocks.OFFICE_CHAIR = track(new BlockDirectionalShaped("office_chair", Material.WOOD, SoundType.CLOTH, 1.5f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.1875D, 0.0D, 0.1875D, 0.8125D, 0.9375D, 0.8125D)));
+        ModBlocks.COPY_MACHINE = track(new BlockDirectionalShaped("copy_machine", Material.IRON, SoundType.METAL, 2.5f, 0.2f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0625D, 0.0D, 0.0625D, 0.9375D, 1.0D, 0.9375D)));
+        ModBlocks.OFFICE_PLANT = track(new BlockShapedDeco("office_plant", Material.WOOD, SoundType.PLANT, 1.0f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.1875D, 0.0D, 0.1875D, 0.8125D, 1.0D, 0.8125D)));
+        ModBlocks.WALL_CLOCK = track(new BlockDirectionalShaped("wall_clock", Material.IRON, SoundType.GLASS, 1.2f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.1875D, 0.1875D, 0.75D, 0.8125D, 0.8125D, 1.0D)));
 
         ModBlocks.HOTEL_WALLPAPER = track(new BlockMarchingSurface("hotel_wallpaper", Material.WOOD, SoundType.CLOTH, 2.5f, 0.0f,
                 0x0505L, 0.610, 0.042, 0.19, 0.23, BlockMarchingSurface.FaceMode.ALL_6));
         ModBlocks.HOTEL_CARPET = track(base("hotel_carpet", Material.CLOTH, SoundType.CLOTH, 1.8f, 0.0f));
         ModBlocks.HOTEL_WOOD = track(base("hotel_wood", Material.WOOD, SoundType.WOOD, 3.0f, 0.0f));
-        ModBlocks.HOTEL_SCONCE = track(new BlockShapedDeco("hotel_sconce", Material.IRON, SoundType.GLASS, 1.5f, 0.85f,
-                new net.minecraft.util.math.AxisAlignedBB(0.25D, 0.1875D, 0.25D, 0.75D, 0.875D, 0.75D)));
+        ModBlocks.HOTEL_SCONCE = track(new BlockDirectionalShaped("hotel_sconce", Material.IRON, SoundType.GLASS, 1.5f, 0.85f,
+                new net.minecraft.util.math.AxisAlignedBB(0.25D, 0.1875D, 0.5D, 0.75D, 0.875D, 1.0D)));
         ModBlocks.VELVET_CURTAIN = track(base("velvet_curtain", Material.CLOTH, SoundType.CLOTH, 1.2f, 0.0f));
-        ModBlocks.BRASS_RAILING = track(new BlockShapedDeco("brass_railing", Material.IRON, SoundType.METAL, 2.0f, 0.0f,
-                new net.minecraft.util.math.AxisAlignedBB(0.0625D, 0.0D, 0.0625D, 0.9375D, 0.875D, 0.9375D)));
+        ModBlocks.BRASS_RAILING = track(new BlockDirectionalShaped("brass_railing", Material.IRON, SoundType.METAL, 2.0f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0625D, 0.0D, 0.375D, 0.9375D, 0.875D, 0.625D)));
         ModBlocks.GRAMOPHONE = track(new BlockGramophone("gramophone"));
 
         ModBlocks.PLASTIC_GRASS = track(base("plastic_grass", Material.GRASS, SoundType.GROUND, 1.2f, 0.0f));
@@ -97,7 +121,7 @@ public final class LegacyBlockFactory {
 
         ModBlocks.ASPHALT_ROAD = track(base("asphalt_road", Material.ROCK, SoundType.STONE, 4.0f, 0.0f));
         ModBlocks.SIDEWALK_TILE = track(base("sidewalk_tile", Material.ROCK, SoundType.STONE, 3.0f, 0.0f));
-        ModBlocks.TOWER_GLASS = track(base("tower_glass", Material.GLASS, SoundType.GLASS, 2.5f, 0.1f));
+        ModBlocks.TOWER_GLASS = track(new BlockBackroomsGlass("tower_glass", 2.5f, 0.1f));
         ModBlocks.NEON_PANEL_CYAN = track(new BlockBase("neon_panel_cyan", Material.GLASS, SoundType.GLASS, 1.5f, 1.0f, ModItems.NEON_CORE, 0.07f));
         ModBlocks.NEON_PANEL_MAGENTA = track(new BlockBase("neon_panel_magenta", Material.GLASS, SoundType.GLASS, 1.5f, 1.0f, ModItems.NEON_CORE, 0.07f));
         ModBlocks.ROAD_CROSSWALK = track(base("road_crosswalk", Material.ROCK, SoundType.STONE, 3.5f, 0.0f));

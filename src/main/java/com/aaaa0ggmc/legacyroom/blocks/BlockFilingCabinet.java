@@ -1,7 +1,5 @@
 package com.aaaa0ggmc.legacyroom.blocks;
 
-import com.aaaa0ggmc.legacyroom.LegacyRoomMod;
-import com.aaaa0ggmc.legacyroom.LegacyRoomTab;
 import com.aaaa0ggmc.legacyroom.init.ModBlocks;
 import com.aaaa0ggmc.legacyroom.init.ModItems;
 import net.minecraft.block.Block;
@@ -17,25 +15,21 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
 
 /**
- * One-shot office cabinet. Right-click spills a couple of scraps, then becomes a plain office wall.
- * No extra blockstate: the model JSON is a single normal variant.
+ * Directional 3D office filing cabinet. Right-click spills scraps, then turns into office wall.
  */
-public class BlockFilingCabinet extends Block {
+public class BlockFilingCabinet extends BlockDirectionalShaped {
+
+    private static final AxisAlignedBB CAB_BOX = new AxisAlignedBB(0.0625D, 0.0D, 0.0625D, 0.9375D, 1.0D, 0.9375D);
 
     public BlockFilingCabinet(String name) {
-        super(Material.IRON);
-        setSoundType(SoundType.METAL);
-        setRegistryName(LegacyRoomMod.MODID, name);
-        setTranslationKey(LegacyRoomMod.MODID + "." + name);
-        setCreativeTab(LegacyRoomTab.INSTANCE);
-        setHardness(2.5f);
-        setResistance(7.5f);
+        super(name, Material.IRON, SoundType.METAL, 2.5f, 0.0f, CAB_BOX);
     }
 
     @Override
@@ -59,18 +53,10 @@ public class BlockFilingCabinet extends Block {
         int roll = world.rand.nextInt(4);
         Item item;
         switch (roll) {
-            case 0:
-                item = ModItems.BLANK_KEY;
-                break;
-            case 1:
-                item = Items.PAPER;
-                break;
-            case 2:
-                item = ModItems.ALMOND_WATER;
-                break;
-            default:
-                item = ModItems.BATTERY;
-                break;
+            case 0:  item = ModItems.BLANK_KEY; break;
+            case 1:  item = Items.PAPER; break;
+            case 2:  item = ModItems.ALMOND_WATER; break;
+            default: item = ModItems.BATTERY; break;
         }
         if (item == null || item == Items.AIR) {
             return ItemStack.EMPTY;
@@ -88,15 +74,5 @@ public class BlockFilingCabinet extends Block {
         EntityItem entity = new EntityItem(world, x, y, z, stack);
         entity.setDefaultPickupDelay();
         world.spawnEntity(entity);
-    }
-
-    @Override
-    public boolean isOpaqueCube(IBlockState state) {
-        return false;
-    }
-
-    @Override
-    public boolean isFullCube(IBlockState state) {
-        return false;
     }
 }

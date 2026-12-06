@@ -4,8 +4,10 @@ import com.aaaa0ggmc.legacyroom.LegacyRoomMod;
 import com.aaaa0ggmc.legacyroom.LegacyRoomTab;
 import com.aaaa0ggmc.legacyroom.init.ModItems;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.PropertyDirection;
 import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
@@ -15,18 +17,26 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
- * Office cooler. Three charges of almond water, dispensed into an empty hand or a glass bottle.
+ * Directional 3D office water cooler with translucent blue water jug and 3 almond water charges.
  */
 public class BlockWaterCooler extends Block {
 
     public static final PropertyInteger CHARGES = PropertyInteger.create("charges", 0, 3);
+    public static final PropertyDirection FACING = BlockHorizontal.FACING;
+
+    private static final AxisAlignedBB COOLER_BOX = new AxisAlignedBB(0.125D, 0.0D, 0.125D, 0.875D, 1.0D, 0.875D);
 
     public BlockWaterCooler(String name) {
         super(Material.IRON);
@@ -37,7 +47,8 @@ public class BlockWaterCooler extends Block {
         setHardness(2.0f);
         setResistance(6.0f);
         setLightLevel(0.2f);
-        setDefaultState(blockState.getBaseState().withProperty(CHARGES, 3));
+        this.lightOpacity = 0;
+        setDefaultState(blockState.getBaseState().withProperty(CHARGES, 3).withProperty(FACING, EnumFacing.NORTH));
     }
 
     @Override
@@ -73,29 +84,30 @@ public class BlockWaterCooler extends Block {
     @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX, float hitY,
                                             float hitZ, int meta, EntityLivingBase placer, EnumHand hand) {
-        return getDefaultState().withProperty(CHARGES, 3);
+        return getDefaultState()
+                .withProperty(CHARGES, 3)
+                .withProperty(FACING, placer.getHorizontalFacing().getOpposite());
     }
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        return getDefaultState().withProperty(CHARGES, Math.max(0, Math.min(3, meta)));
+        return getDefaultState()
+                .withProperty(CHARGES, meta & 3)
+                .withProperty(FACING, EnumFacing.byHorizontalIndex((meta >>> 2) & 3));
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return state.getValue(CHARGES);
+        return (state.getValue(CHARGES) & 3) | ((state.getValue(FACING).getHorizontalIndex() & 3) << 2);
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, CHARGES);
+        return new BlockStateContainer(this, CHARGES, FACING);
     }
 
-    private static final net.minecraft.util.math.AxisAlignedBB COOLER_BOX =
-            new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.0D, 0.125D, 0.875D, 1.0D, 0.875D);
-
     @Override
-    public net.minecraft.util.math.AxisAlignedBB getBoundingBox(IBlockState state, net.minecraft.world.IBlockAccess source, BlockPos pos) {
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
         return COOLER_BOX;
     }
 
@@ -110,8 +122,8 @@ public class BlockWaterCooler extends Block {
     }
 
     @Override
-    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
-    public net.minecraft.util.BlockRenderLayer getRenderLayer() {
-        return net.minecraft.util.BlockRenderLayer.TRANSLUCENT;
+    @SideOnly(Side.CLIENT)
+    public BlockRenderLayer getRenderLayer() {
+        return BlockRenderLayer.TRANSLUCENT;
     }
 }

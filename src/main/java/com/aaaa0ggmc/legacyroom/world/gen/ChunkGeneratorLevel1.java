@@ -74,16 +74,17 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
                 }
             }
 
-            // Structural ceiling slab + industrial lamps
+            // Structural ceiling slab + flush ceiling-mounted industrial lamps (always attached to solid concrete above)
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
+                    set(primer, lx, ceilY, lz, concrete);
                     boolean lampPos = (lx == 4 || lx == 12) && (lz == 4 || lz == 12);
                     if (lampPos) {
                         long lh = hash2d(storySeed ^ 0x1A99L, wx0 + lx, wz0 + lz);
                         boolean working = (zone == 2 || zone == 3) ? ((lh & 3L) == 0L) : ((lh & 7L) != 0L);
-                        set(primer, lx, ceilY, lz, working ? lamp : concrete);
-                    } else {
-                        set(primer, lx, ceilY, lz, concrete);
+                        if (working) {
+                            set(primer, lx, ceilY - 1, lz, lamp);
+                        }
                     }
                 }
             }
@@ -188,8 +189,8 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
         set(primer, 6, floorY + 1, 9, crate);
         set(primer, 9, floorY + 1, 6, crate);
         set(primer, 9, floorY + 1, 9, shelf);
-        set(primer, 7, ceilY, 7, lamp);
-        set(primer, 8, ceilY, 8, lamp);
+        set(primer, 7, ceilY - 1, 7, lamp);
+        set(primer, 8, ceilY - 1, 8, lamp);
         placeThreshold(primer, 10, floorY + 1, 7, 1); // Branch to Level 4
     }
 

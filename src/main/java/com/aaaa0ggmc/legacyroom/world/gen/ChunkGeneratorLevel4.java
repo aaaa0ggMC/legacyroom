@@ -1,7 +1,9 @@
 package com.aaaa0ggmc.legacyroom.world.gen;
 
+import com.aaaa0ggmc.legacyroom.blocks.BlockDirectionalShaped;
 import com.aaaa0ggmc.legacyroom.init.ModBlocks;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
 
@@ -128,7 +130,7 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
     private static boolean isCore(int wx, int wz) {
         int mx = Math.floorMod(wx, CORE * 16);
         int mz = Math.floorMod(wz, CORE * 16);
-        return mx >= 6 && mx <= 9 && mz >= 6 && mz <= 9;
+        return mx >= 4 && mx <= 11 && mz >= 5 && mz <= 10;
     }
 
     private static boolean isAtrium(long s, int wx, int wz, int roofY) {
@@ -145,39 +147,87 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
     private void furnish(ChunkPrimer primer, int lx, int lz, int wx, int wz, int floorY, int story, int theme,
                          IBlockState part, IBlockState desk, IBlockState crt, IBlockState cab,
                          IBlockState cooler, IBlockState wall, IBlockState rain, long s) {
-        int ox = Math.floorMod(wx + story, 5);
-        int oz = Math.floorMod(wz + story * 2, 5);
-        long h = hash2d(s ^ (story * 0x9E37L), wx >> 2, wz >> 2);
+        // 6x6 architectural cubicle bay: bx=0 / bz=0 are clean 1-wide aisles;
+        // bx=1..5, bz=1..5 forms a proper U-shaped cubicle with properly oriented 3D furniture.
+        int bx = Math.floorMod(wx, 6);
+        int bz = Math.floorMod(wz, 6);
+        int cellX = Math.floorDiv(wx, 6);
+        int cellZ = Math.floorDiv(wz, 6);
+        long h = hash2d(s ^ (story * 0x9E37L), cellX, cellZ);
+
         if (theme == 0 || theme == 1) {
-            if ((oz == 0 || ox == 0) && (h & 3L) != 0L && !(ox >= 1 && ox <= 2 && oz == 0)) {
+            boolean flipSouth = (cellZ & 1) == 0;
+            int backZ = flipSouth ? 1 : 5;
+            int deskZ = flipSouth ? 2 : 4;
+            int chairZ = flipSouth ? 3 : 3;
+            EnumFacing toChair = flipSouth ? EnumFacing.SOUTH : EnumFacing.NORTH;
+            EnumFacing toDesk = toChair.getOpposite();
+
+            boolean isPartition = (bz == backZ && bx >= 1 && bx <= 5)
+                    || ((bx == 1 || bx == 5) && (flipSouth ? (bz >= 1 && bz <= 4) : (bz >= 2 && bz <= 5)));
+            if (isPartition && (h & 7L) != 0L) {
                 set(primer, lx, floorY + 1, lz, part);
                 set(primer, lx, floorY + 2, lz, part);
-            } else if (ox == 2 && oz == 2 && (h & 1L) == 0L) {
-                set(primer, lx, floorY + 1, lz, desk);
-                if ((h & 4L) == 0L) {
-                    set(primer, lx, floorY + 2, lz, crt);
+            } else if (bx == 3 && bz == deskZ) {
+                set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.OFFICE_DESK, toChair));
+                if ((h & 3L) != 0L) {
+                    set(primer, lx, floorY + 2, lz, BlockDirectionalShaped.withFacing(ModBlocks.CRT_MONITOR, toChair));
                 }
-            } else if (ox == 3 && oz == 1 && (h & 7L) == 2L) {
-                set(primer, lx, floorY + 1, lz, cab);
+            } else if (bx == 2 && bz == deskZ) {
+                if ((h & 1L) == 0L) {
+                    set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.OFFICE_DESK, toChair));
+                } else {
+                    set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.FILING_CABINET, toChair));
+                }
+            } else if (bx == 4 && bz == deskZ && (h & 3L) == 1L) {
+                set(primer, lx, floorY + 1, lz, state(ModBlocks.OFFICE_PLANT));
+            } else if (bx == 3 && bz == chairZ && (h & 7L) != 7L) {
+                set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.OFFICE_CHAIR, toDesk));
+            } else if (bx == 4 && bz == chairZ && (h & 15L) == 4L) {
+                set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.FILING_CABINET, toChair));
             }
         } else if (theme == 2) {
-            if (Math.floorMod(wz, 11) == 5 || Math.floorMod(wx, 11) == 5) {
-                if ((lx + lz) % 2 == 0) {
-                    set(primer, lx, floorY + 1, lz, rain);
-                    set(primer, lx, floorY + 2, lz, rain);
-                    set(primer, lx, floorY + 3, lz, rain);
-                }
-            } else if ((h & 15L) == 3L) {
-                set(primer, lx, floorY + 1, lz, cab);
+            // Translucent glass conference bays + copier/printer nook & plants
+            if (bz == 1 && bx >= 1 && bx <= 5) {
+                set(primer, lx, floorY + 1, lz, wall);
+                set(primer, lx, floorY + 2, lz, rain);
+                set(primer, lx, floorY + 3, lz, rain);
+            } else if (bx == 2 && bz == 2 && (h & 3L) == 0L) {
+                set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.COPY_MACHINE, EnumFacing.SOUTH));
+            } else if (bx == 4 && bz == 2 && (h & 3L) == 1L) {
+                set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.WATER_COOLER, EnumFacing.SOUTH));
+            } else if (bx == 5 && bz == 2 && (h & 3L) == 2L) {
+                set(primer, lx, floorY + 1, lz, state(ModBlocks.OFFICE_PLANT));
+            } else if (bx == 3 && bz == 3 && (h & 1L) == 0L) {
+                set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.OFFICE_DESK, EnumFacing.SOUTH));
+                set(primer, lx, floorY + 2, lz, BlockDirectionalShaped.withFacing(ModBlocks.CRT_MONITOR, EnumFacing.SOUTH));
+            } else if (bx == 3 && bz == 4 && (h & 1L) == 0L) {
+                set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.OFFICE_CHAIR, EnumFacing.NORTH));
             }
-        } else if (theme == 3 && (h & 31L) == 7L) {
-            set(primer, lx, floorY + 1, lz, cooler);
-        } else if ((h & 63L) == 9L) {
-            set(primer, lx, floorY + 1, lz, wall);
+        } else if (theme == 3) {
+            // Break lounge & supply corridor
+            if (bx == 2 && bz == 2 && (h & 7L) == 1L) {
+                set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.WATER_COOLER, EnumFacing.SOUTH));
+            } else if (bx == 4 && bz == 2 && (h & 7L) == 2L) {
+                set(primer, lx, floorY + 1, lz, BlockDirectionalShaped.withFacing(ModBlocks.COPY_MACHINE, EnumFacing.SOUTH));
+            } else if (bx == 1 && bz == 1 && (h & 3L) == 0L) {
+                set(primer, lx, floorY + 1, lz, state(ModBlocks.OFFICE_PLANT));
+            } else if (bx == 3 && bz == 1 && (h & 15L) == 3L) {
+                set(primer, lx, floorY + 1, lz, wall);
+                set(primer, lx, floorY + 2, lz, wall);
+                set(primer, lx, floorY + 3, lz, wall);
+                if (lz + 1 <= 15) {
+                    set(primer, lx, floorY + 3, lz + 1, BlockDirectionalShaped.withFacing(ModBlocks.WALL_CLOCK, EnumFacing.SOUTH));
+                }
+            }
         }
     }
 
-    /** Stair core every 4 chunks: switchback flights from Y=16 up through roofY, a door each story. */
+    /**
+     * Spacious 8x6 switchback stairwell every 4 chunks (x=4..11, z=5..10; interior x=5..10, z=6..9).
+     * Every step rises exactly 1 block with 6 full blocks of clear vertical headroom above it,
+     * and terminates cleanly at a rooftop penthouse door without protruding above roofY.
+     */
     private void stairCore(ChunkPrimer primer, int chunkX, int chunkZ, IBlockState wall, IBlockState carpet,
                            IBlockState concrete, long s) {
         if (Math.floorMod(chunkX, CORE) != 0 || Math.floorMod(chunkZ, CORE) != 0) {
@@ -186,41 +236,62 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
         int wx = chunkX * 16 + 8;
         int wz = chunkZ * 16 + 8;
         int roofY = roofOf(s, wx, wz);
-        fillBox(primer, 5, 16, 5, 10, roofY + 4, 10, AIR);
-        fillBox(primer, 5, 16, 5, 5, roofY + 3, 10, wall);
-        fillBox(primer, 10, 16, 5, 10, roofY + 3, 10, wall);
-        fillBox(primer, 6, 16, 5, 9, roofY + 3, 5, wall);
-        fillBox(primer, 6, 16, 10, 9, roofY + 3, 10, wall);
+        IBlockState light = state(ModBlocks.FLUORESCENT_LIGHT);
+
+        // Clear full stairwell shaft & build outer walls
+        fillBox(primer, 4, BASE_FLOOR, 5, 11, roofY + 4, 10, AIR);
+        fillBox(primer, 4, BASE_FLOOR, 5, 11, BASE_FLOOR, 10, concrete);
+        fillBox(primer, 4, BASE_FLOOR, 5, 4, roofY + 3, 10, wall);
+        fillBox(primer, 11, BASE_FLOOR, 5, 11, roofY + 3, 10, wall);
+        fillBox(primer, 5, BASE_FLOOR, 5, 10, roofY + 3, 5, wall);
+        fillBox(primer, 5, BASE_FLOOR, 10, 10, roofY + 3, 10, wall);
+
+        // Build clean 7-block switchback flight per story (4 east + mid-landing + 3 west)
         for (int story = 0; story < 22; story++) {
             int floorY = BASE_FLOOR + story * STORY_H;
-            if (floorY > roofY) {
+            if (floorY >= roofY) {
                 break;
             }
-            boolean flip = (story & 1) == 0;
-            int z0 = flip ? 6 : 8;
-            int z1 = flip ? 7 : 9;
-            for (int step = 0; step < 6; step++) {
-                int y = floorY + 1 + step;
-                if (y >= roofY) {
+            // Entry landing on West side (x=5, z=6..9)
+            fillBox(primer, 5, floorY, 6, 6, floorY, 9, concrete);
+            // West & East access doorways into the office floor
+            fillBox(primer, 4, floorY + 1, 7, 4, floorY + 3, 8, AIR);
+            fillBox(primer, 3, floorY, 7, 3, floorY, 8, carpet);
+            fillBox(primer, 3, floorY + 1, 7, 3, floorY + 3, 8, AIR);
+
+            // Flight 1: North lane (z=6..7), rising East from x=6 (floorY+1) to x=9 (floorY+4)
+            for (int step = 0; step < 4; step++) {
+                int sy = floorY + 1 + step;
+                if (sy > roofY) {
                     break;
                 }
-                int x = flip ? 6 + step / 2 : 9 - step / 2;
-                fillBox(primer, x, y, z0, x, y, z1, concrete);
+                fillBox(primer, 6 + step, sy, 6, 6 + step, sy, 7, concrete);
             }
-            set(primer, 7, floorY, 8, carpet);
-            set(primer, 8, floorY, 8, carpet);
-            carveArchX(primer, 5, 8, floorY + 1, floorY + 3, 1, wall);
-            carveArchX(primer, 10, 8, floorY + 1, floorY + 3, 1, wall);
+            // Mid-landing on East side (x=10, z=6..9) at floorY + 4
+            if (floorY + 4 <= roofY) {
+                fillBox(primer, 10, floorY + 4, 6, 10, floorY + 4, 9, concrete);
+            }
+            // Flight 2: South lane (z=8..9), rising West from x=9 (floorY+5) to x=7 (floorY+7 = nextFloorY)
+            for (int step = 0; step < 3; step++) {
+                int sy = floorY + 5 + step;
+                if (sy > roofY) {
+                    break;
+                }
+                fillBox(primer, 9 - step, sy, 8, 9 - step, sy, 9, concrete);
+            }
+            // Wall-mounted stair lighting on North wall
+            set(primer, 8, floorY + 4, 5, light);
         }
-        fillBox(primer, 6, roofY, 6, 9, roofY, 9, concrete);
-        fillBox(primer, 6, roofY + 1, 6, 9, roofY + 3, 6, wall);
-        fillBox(primer, 6, roofY + 1, 9, 9, roofY + 3, 9, wall);
-        fillBox(primer, 6, roofY + 1, 7, 6, roofY + 3, 8, wall);
-        fillBox(primer, 9, roofY + 1, 7, 9, roofY + 3, 8, wall);
-        fillBox(primer, 6, roofY + 4, 6, 9, roofY + 4, 9, concrete);
-        carveArchZ(primer, 7, 6, roofY + 1, roofY + 3, 1, wall);
+
+        // Clean rooftop penthouse landing & exit door onto the rainy roof
+        fillBox(primer, 5, roofY, 6, 6, roofY, 9, concrete);
+        fillBox(primer, 4, roofY + 4, 5, 11, roofY + 4, 10, concrete);
+        set(primer, 7, roofY + 4, 7, light);
+        set(primer, 8, roofY + 4, 8, light);
+        // Open exit doorway onto rooftop on West wall (x=4, z=7..8)
+        fillBox(primer, 4, roofY + 1, 7, 4, roofY + 3, 8, AIR);
         if (Math.floorMod(Math.floorDiv(chunkX, CORE), 3) == 0 && Math.floorMod(Math.floorDiv(chunkZ, CORE), 3) == 0) {
-            placeThreshold(primer, 8, roofY + 1, 8, 0);
+            placeThreshold(primer, 5, roofY + 1, 6, 0);
         }
     }
 

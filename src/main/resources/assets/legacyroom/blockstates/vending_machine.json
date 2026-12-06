@@ -1,7 +1,19 @@
 {
   "variants": {
-    "normal": {
+    "facing=north": {
       "model": "legacyroom:vending_machine"
+    },
+    "facing=east": {
+      "model": "legacyroom:vending_machine",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:vending_machine",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:vending_machine",
+      "y": 270
     }
   }
 }

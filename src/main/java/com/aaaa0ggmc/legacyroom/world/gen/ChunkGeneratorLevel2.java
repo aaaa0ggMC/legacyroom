@@ -68,9 +68,9 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
                     set(primer, 7, y, 5, pipe);
                     set(primer, 8, y, 10, valve);
                 }
-                // Guaranteed 4-way exits
-                carveCorridorNS(primer, floorY, grate, hotGrate, pipe, valve, lamp, false, storySeed);
-                carveCorridorEW(primer, floorY, grate, hotGrate, pipe, valve, lamp, false, storySeed);
+                // Guaranteed 4-way exits (ceiling in boilerHall is floorY+7, so lamps mount at floorY+6)
+                carveCorridorNS(primer, floorY, grate, hotGrate, pipe, valve, lamp, false, true, storySeed);
+                carveCorridorEW(primer, floorY, grate, hotGrate, pipe, valve, lamp, false, true, storySeed);
             } else {
                 // Tight 3-wide intersecting maintenance corridors
                 long ch = hash2d(storySeed ^ 0x222L, chunkX, chunkZ);
@@ -80,10 +80,10 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
                     ns = true;
                 }
                 if (ns) {
-                    carveCorridorNS(primer, floorY, grate, hotGrate, pipe, valve, lamp, darkBranch, storySeed);
+                    carveCorridorNS(primer, floorY, grate, hotGrate, pipe, valve, lamp, darkBranch, false, storySeed);
                 }
                 if (ew) {
-                    carveCorridorEW(primer, floorY, grate, hotGrate, pipe, valve, lamp, darkBranch, storySeed);
+                    carveCorridorEW(primer, floorY, grate, hotGrate, pipe, valve, lamp, darkBranch, false, storySeed);
                 }
                 // Maintenance alcove with hazard frame & supply crate
                 if ((ch & 31L) == 5L) {
@@ -124,7 +124,8 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
     }
 
     private void carveCorridorNS(ChunkPrimer primer, int floorY, IBlockState grate, IBlockState hotGrate,
-                                 IBlockState pipe, IBlockState valve, IBlockState lamp, boolean dark, long s) {
+                                 IBlockState pipe, IBlockState valve, IBlockState lamp, boolean dark,
+                                 boolean boilerHall, long s) {
         fillBox(primer, 7, floorY + 1, 0, 9, floorY + 4, 15, AIR);
         for (int lz = 0; lz < 16; lz++) {
             boolean hot = ((lz & 7) == 3);
@@ -137,13 +138,16 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
             set(primer, 10, floorY + 2, lz, pipe);
             set(primer, 10, floorY + 3, lz, (lz % 5 == 0) ? valve : pipe);
             if (!dark && lz % 8 == 4) {
-                set(primer, 8, floorY + 5, lz, lamp);
+                boolean insideBoiler = boilerHall && lz >= 2 && lz <= 13;
+                // Always attach lamp flush under solid ceiling: floorY+6 inside boilerHall (ceil at +7), floorY+4 in tunnel (ceil at +5)
+                set(primer, 8, insideBoiler ? floorY + 6 : floorY + 4, lz, lamp);
             }
         }
     }
 
     private void carveCorridorEW(ChunkPrimer primer, int floorY, IBlockState grate, IBlockState hotGrate,
-                                 IBlockState pipe, IBlockState valve, IBlockState lamp, boolean dark, long s) {
+                                 IBlockState pipe, IBlockState valve, IBlockState lamp, boolean dark,
+                                 boolean boilerHall, long s) {
         fillBox(primer, 0, floorY + 1, 7, 15, floorY + 4, 9, AIR);
         for (int lx = 0; lx < 16; lx++) {
             boolean hot = ((lx & 7) == 5);
@@ -155,7 +159,8 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
             set(primer, lx, floorY + 2, 10, pipe);
             set(primer, lx, floorY + 3, 10, (lx % 5 == 0) ? valve : pipe);
             if (!dark && lx % 8 == 4) {
-                set(primer, lx, floorY + 5, 8, lamp);
+                boolean insideBoiler = boilerHall && lx >= 2 && lx <= 13;
+                set(primer, lx, insideBoiler ? floorY + 6 : floorY + 4, 8, lamp);
             }
         }
     }
@@ -187,7 +192,10 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
             // Entry cutouts to surrounding corridors
             fillBox(primer, 7, y + 1, 0, 9, y + 3, 3, AIR);
             fillBox(primer, 7, y + 1, 12, 9, y + 3, 15, AIR);
-            set(primer, 3, y + 4, 3, lamp);
+            // Mount lamp flush underneath the next story's grate catwalk (zero mid-air floating lamp)
+            if (story < STORIES - 1) {
+                set(primer, 3, y + STORY_H - 1, 3, lamp);
+            }
             if (story == 5) {
                 // Cool maintenance refuge shelf on main story
                 set(primer, 11, y + 1, 4, crate);

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "legacyroom:pool_step_bench"
+    },
+    "facing=east": {
+      "model": "legacyroom:pool_step_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:pool_step_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:pool_step_bench",
+      "y": 270
+    }
+  }
+}

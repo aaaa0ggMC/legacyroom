@@ -1,7 +1,19 @@
 {
   "variants": {
-    "normal": {
+    "facing=north": {
       "model": "legacyroom:brass_railing"
+    },
+    "facing=east": {
+      "model": "legacyroom:brass_railing",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "legacyroom:brass_railing",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "legacyroom:brass_railing",
+      "y": 270
     }
   }
 }
