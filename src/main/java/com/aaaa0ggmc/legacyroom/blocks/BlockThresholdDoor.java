@@ -89,4 +89,28 @@ public class BlockThresholdDoor extends Block {
     protected BlockStateContainer createBlockState() {
         return new BlockStateContainer(this, MODE);
     }
+
+    private static final net.minecraft.util.math.AxisAlignedBB DOOR_BOX =
+            new net.minecraft.util.math.AxisAlignedBB(0.0D, 0.0D, 5.0D / 16.0D, 1.0D, 1.0D, 11.0D / 16.0D);
+
+    @Override
+    public net.minecraft.util.math.AxisAlignedBB getBoundingBox(IBlockState state, net.minecraft.world.IBlockAccess source, BlockPos pos) {
+        return DOOR_BOX;
+    }
+
+    @Override
+    public boolean isOpaqueCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public boolean isFullCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+    public net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return net.minecraft.util.BlockRenderLayer.CUTOUT;
+    }
 }

@@ -29,12 +29,15 @@ public final class LegacyBlockFactory {
         ModBlocks.INDUSTRIAL_CONCRETE = track(base("industrial_concrete", Material.ROCK, SoundType.STONE, 4.0f, 0.0f));
         ModBlocks.CONCRETE_FLOOR = track(base("concrete_floor", Material.ROCK, SoundType.STONE, 3.5f, 0.0f));
         ModBlocks.WET_CONCRETE = track(base("wet_concrete", Material.ROCK, SoundType.SLIME, 3.0f, 0.0f));
-        ModBlocks.INDUSTRIAL_LAMP = track(base("industrial_lamp", Material.IRON, SoundType.GLASS, 2.0f, 0.9f));
+        ModBlocks.INDUSTRIAL_LAMP = track(new BlockShapedDeco("industrial_lamp", Material.IRON, SoundType.GLASS, 2.0f, 0.95f,
+                new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.5625D, 0.125D, 0.875D, 1.0D, 0.875D)));
         ModBlocks.SUPPLY_CRATE = track(new BlockSupplyCrate("supply_crate"));
         ModBlocks.CAUTION_STRIPE = track(base("caution_stripe", Material.ROCK, SoundType.STONE, 3.0f, 0.05f));
-        ModBlocks.METAL_SHELVING = track(base("metal_shelving", Material.IRON, SoundType.METAL, 2.5f, 0.0f));
+        ModBlocks.METAL_SHELVING = track(new BlockShapedDeco("metal_shelving", Material.IRON, SoundType.METAL, 2.5f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0625D, 0.0D, 0.0625D, 0.9375D, 1.0D, 0.9375D)));
         ModBlocks.HANGING_CABLE = track(new BlockCrossDeco("hanging_cable", Material.CLOTH, SoundType.CLOTH, 0.4f, 0.0f, true));
-        ModBlocks.SHIPPING_PALLET = track(base("shipping_pallet", Material.WOOD, SoundType.WOOD, 1.5f, 0.0f));
+        ModBlocks.SHIPPING_PALLET = track(new BlockShapedDeco("shipping_pallet", Material.WOOD, SoundType.WOOD, 1.5f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.25D, 1.0D)));
 
         ModBlocks.MAINTENANCE_BRICK = track(base("maintenance_brick", Material.ROCK, SoundType.STONE, 4.5f, 0.0f));
         ModBlocks.RUSTED_GRATE = track(base("rusted_grate", Material.IRON, SoundType.METAL, 3.5f, 0.0f));
@@ -56,27 +59,34 @@ public final class LegacyBlockFactory {
         ModBlocks.OFFICE_WALL = track(base("office_wall", Material.ROCK, SoundType.STONE, 2.5f, 0.0f));
         ModBlocks.OFFICE_CARPET = track(base("office_carpet", Material.CLOTH, SoundType.CLOTH, 1.5f, 0.0f));
         ModBlocks.RAIN_WINDOW = track(base("rain_window", Material.GLASS, SoundType.GLASS, 2.0f, 0.6f));
-        ModBlocks.OFFICE_PARTITION = track(base("office_partition", Material.WOOD, SoundType.WOOD, 1.8f, 0.0f));
+        ModBlocks.OFFICE_PARTITION = track(new BlockShapedDeco("office_partition", Material.WOOD, SoundType.WOOD, 1.8f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0D, 0.0D, 0.375D, 1.0D, 1.0D, 0.625D)));
         ModBlocks.WATER_COOLER = track(new BlockWaterCooler("water_cooler"));
         ModBlocks.FILING_CABINET = track(new BlockFilingCabinet("filing_cabinet"));
-        ModBlocks.OFFICE_DESK = track(base("office_desk", Material.WOOD, SoundType.WOOD, 2.0f, 0.0f));
-        ModBlocks.CRT_MONITOR = track(base("crt_monitor", Material.IRON, SoundType.GLASS, 1.8f, 0.55f));
+        ModBlocks.OFFICE_DESK = track(new BlockShapedDeco("office_desk", Material.WOOD, SoundType.WOOD, 2.0f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0D, 0.0D, 0.0625D, 1.0D, 0.9375D, 0.9375D)));
+        ModBlocks.CRT_MONITOR = track(new BlockShapedDeco("crt_monitor", Material.IRON, SoundType.GLASS, 1.8f, 0.55f,
+                new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.0D, 0.125D, 0.875D, 0.875D, 0.875D)));
 
         ModBlocks.HOTEL_WALLPAPER = track(base("hotel_wallpaper", Material.WOOD, SoundType.CLOTH, 2.5f, 0.0f));
         ModBlocks.HOTEL_CARPET = track(base("hotel_carpet", Material.CLOTH, SoundType.CLOTH, 1.8f, 0.0f));
         ModBlocks.HOTEL_WOOD = track(base("hotel_wood", Material.WOOD, SoundType.WOOD, 3.0f, 0.0f));
-        ModBlocks.HOTEL_SCONCE = track(base("hotel_sconce", Material.IRON, SoundType.GLASS, 1.5f, 0.85f));
+        ModBlocks.HOTEL_SCONCE = track(new BlockShapedDeco("hotel_sconce", Material.IRON, SoundType.GLASS, 1.5f, 0.85f,
+                new net.minecraft.util.math.AxisAlignedBB(0.25D, 0.1875D, 0.25D, 0.75D, 0.875D, 0.75D)));
         ModBlocks.VELVET_CURTAIN = track(base("velvet_curtain", Material.CLOTH, SoundType.CLOTH, 1.2f, 0.0f));
-        ModBlocks.BRASS_RAILING = track(new BlockCrossDeco("brass_railing", Material.IRON, SoundType.METAL, 2.0f, 0.0f, false));
+        ModBlocks.BRASS_RAILING = track(new BlockShapedDeco("brass_railing", Material.IRON, SoundType.METAL, 2.0f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0625D, 0.0D, 0.0625D, 0.9375D, 0.875D, 0.9375D)));
         ModBlocks.GRAMOPHONE = track(new BlockGramophone("gramophone"));
 
         ModBlocks.PLASTIC_GRASS = track(base("plastic_grass", Material.GRASS, SoundType.GROUND, 1.2f, 0.0f));
         ModBlocks.DREAM_PLASTER = track(base("dream_plaster", Material.ROCK, SoundType.STONE, 2.0f, 0.0f));
         ModBlocks.PASTEL_ROOF = track(base("pastel_roof", Material.WOOD, SoundType.WOOD, 2.0f, 0.0f));
-        ModBlocks.DREAM_LAMP = track(base("dream_lamp", Material.GLASS, SoundType.GLASS, 1.5f, 1.0f));
+        ModBlocks.DREAM_LAMP = track(new BlockShapedDeco("dream_lamp", Material.GLASS, SoundType.GLASS, 1.5f, 1.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.25D, 0.0D, 0.25D, 0.75D, 1.0D, 0.75D)));
         ModBlocks.PASTEL_WALL_BLUE = track(base("pastel_wall_blue", Material.ROCK, SoundType.STONE, 2.0f, 0.15f));
         ModBlocks.PASTEL_WALL_YELLOW = track(base("pastel_wall_yellow", Material.ROCK, SoundType.STONE, 2.0f, 0.15f));
-        ModBlocks.TOY_FENCE = track(new BlockCrossDeco("toy_fence", Material.WOOD, SoundType.WOOD, 1.0f, 0.0f, false));
+        ModBlocks.TOY_FENCE = track(new BlockShapedDeco("toy_fence", Material.WOOD, SoundType.WOOD, 1.0f, 0.0f,
+                new net.minecraft.util.math.AxisAlignedBB(0.0625D, 0.0D, 0.375D, 0.9375D, 0.875D, 0.625D)));
         ModBlocks.CASTLE_STONE = track(base("castle_stone", Material.ROCK, SoundType.STONE, 4.0f, 0.0f));
 
         ModBlocks.ASPHALT_ROAD = track(base("asphalt_road", Material.ROCK, SoundType.STONE, 4.0f, 0.0f));
@@ -92,6 +102,7 @@ public final class LegacyBlockFactory {
         ModBlocks.GLITCH_SEAM = track(new BlockGlitchSeam("glitch_seam"));
         ModBlocks.THRESHOLD_DOOR = track(new BlockThresholdDoor("threshold_door"));
         ModBlocks.EXIT_SIGN = track(new BlockExitSign("exit_sign"));
+        ModBlocks.IRON_LADDER = track(new BlockPoolLadder("iron_ladder"));
     }
 
     private static BlockBase base(String name, Material mat, SoundType sound, float hardness, float light) {

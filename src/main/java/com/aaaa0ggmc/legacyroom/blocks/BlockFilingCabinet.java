@@ -89,4 +89,14 @@ public class BlockFilingCabinet extends Block {
         entity.setDefaultPickupDelay();
         world.spawnEntity(entity);
     }
+
+    @Override
+    public boolean isOpaqueCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public boolean isFullCube(IBlockState state) {
+        return false;
+    }
 }

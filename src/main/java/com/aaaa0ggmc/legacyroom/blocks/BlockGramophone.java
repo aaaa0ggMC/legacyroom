@@ -86,5 +86,23 @@ public class BlockGramophone extends Block {
         }
     }
 
+    private static final net.minecraft.util.math.AxisAlignedBB GRAM_BOX =
+            new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.0D, 0.125D, 0.875D, 0.9375D, 0.875D);
+
+    @Override
+    public net.minecraft.util.math.AxisAlignedBB getBoundingBox(IBlockState state, net.minecraft.world.IBlockAccess source, BlockPos pos) {
+        return GRAM_BOX;
+    }
+
+    @Override
+    public boolean isOpaqueCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public boolean isFullCube(IBlockState state) {
+        return false;
+    }
+
     private static final java.util.Set<Long> RECORDING = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<Long, Boolean>());
 }

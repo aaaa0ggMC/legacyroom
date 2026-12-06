@@ -161,9 +161,9 @@ public class ChunkGeneratorLevel94 extends ChunkGeneratorBackroomsBase {
         set(primer, doorX, floor + 1, z0, AIR);
         set(primer, doorX, floor + 2, z0, AIR);
         int kind = (int) Math.floorMod(h, 5L);
-        if (kind == 0) {
+        if ((h & 127L) == 0L) {
             placeThreshold(primer, doorX, floor + 1, z0, 0);
-        } else if (kind == 1) {
+        } else if ((h & 127L) == 1L) {
             placeThreshold(primer, doorX, floor + 1, z0, 2);
         } else if (kind == 2 && inChunk(doorX, z0 + 2)) {
             set(primer, doorX, floor + 1, z0 + 2, state(ModBlocks.SUPPLY_CRATE));

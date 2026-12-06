@@ -47,7 +47,7 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
         IBlockState broken = state(ModBlocks.BROKEN_CEILING);
         IBlockState vent = state(ModBlocks.VENT_GRATE);
         IBlockState pipe = state(ModBlocks.STEAM_PIPE);
-        IBlockState ladder = state(ModBlocks.POOL_LADDER);
+        IBlockState ladder = state(ModBlocks.IRON_LADDER);
         IBlockState crate = state(ModBlocks.SUPPLY_CRATE);
 
         fillBox(primer, 0, 1, 0, 15, 14, 15, STONE);
@@ -221,7 +221,9 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
         fillBox(primer, 9, roofY + 1, 7, 9, roofY + 3, 8, wall);
         fillBox(primer, 6, roofY + 4, 6, 9, roofY + 4, 9, concrete);
         carveArchZ(primer, 7, 6, roofY + 1, roofY + 3, 1, wall);
-        placeThreshold(primer, 8, roofY + 1, 8, 0);
+        if (Math.floorMod(Math.floorDiv(chunkX, CORE), 3) == 0 && Math.floorMod(Math.floorDiv(chunkZ, CORE), 3) == 0) {
+            placeThreshold(primer, 8, roofY + 1, 8, 0);
+        }
     }
 
     /** Broken elevator shaft with a service ladder, one shaft per 4-chunk lattice. */
@@ -277,7 +279,7 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
                 }
             }
         }
-        if (chance(s, chunkX, chunkZ, 49, 0.18f)) {
+        if (isLandmarkChunk(s, chunkX, chunkZ, 11, 49)) {
             int dx = 4;
             int dz = 13;
             if (!isCore(chunkX * 16 + dx, chunkZ * 16 + dz)) {

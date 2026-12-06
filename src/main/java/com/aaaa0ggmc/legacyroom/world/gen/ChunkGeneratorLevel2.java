@@ -33,7 +33,7 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
         IBlockState hazard = state(ModBlocks.HAZARD_DOOR);
         IBlockState lamp = state(ModBlocks.INDUSTRIAL_LAMP);
         IBlockState crate = state(ModBlocks.SUPPLY_CRATE);
-        IBlockState ladder = state(ModBlocks.POOL_LADDER);
+        IBlockState ladder = state(ModBlocks.IRON_LADDER);
         IBlockState concrete = state(ModBlocks.INDUSTRIAL_CONCRETE);
 
         int wx0 = chunkX << 4;
@@ -102,9 +102,9 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
                 fillColumn(primer, 7, floorY + 1, floorY + STORY_H, 7, ladder);
             }
 
-            // Threshold doors to Level 37 (mode 0) or Level 5 (mode 1)
-            long dh = hash2d(storySeed ^ 0xD002L, chunkX, chunkZ);
-            if ((dh & 31L) == 11L) {
+            // Rare threshold doors to Level 37 (mode 0) or Level 5 (mode 1)
+            if ((story % 4 == 1) && isLandmarkChunk(seed, chunkX, chunkZ, 11, 309 + story)) {
+                long dh = hash2d(storySeed ^ 0xD002L, chunkX, chunkZ);
                 int mode = ((dh >>> 6) & 3L) == 0L ? 1 : 0;
                 placeThreshold(primer, 8, floorY + 1, 8, mode);
             }

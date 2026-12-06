@@ -122,7 +122,7 @@ public class ChunkGeneratorLevel5 extends ChunkGeneratorBackroomsBase {
         } else {
             guestWing(primer, chunkX, chunkZ, story, floorY, storySeed, stairs);
         }
-        if (chance(storySeed, chunkX, chunkZ, 55, 0.18f) && !stairs) {
+        if (story % 4 == 2 && isLandmarkChunk(seed, chunkX, chunkZ, 11, 55 + story) && !stairs) {
             placeThreshold(primer, 14, floorY + 1, 8, (wing & 1) == 0 ? 1 : 0);
             set(primer, 14, floorY, 8, carpet);
         }
@@ -223,7 +223,7 @@ public class ChunkGeneratorLevel5 extends ChunkGeneratorBackroomsBase {
                     set(primer, x, floorY + 2, zWall + (north ? -1 : 1), AIR);
                 } else if (kind <= 2) {
                     set(primer, x, floorY + 2, zWall + (north ? -1 : 1), paper);
-                } else if (kind == 3) {
+                } else if (kind == 3 && x == 7 && isLandmarkChunk(seed, chunkX, chunkZ, 11, 56 + story)) {
                     placeThreshold(primer, x, floorY + 2, zRoom, 1);
                 } else {
                     fillColumn(primer, x, floorY + 2, floorY + 4, zRoom, wood);
@@ -242,7 +242,7 @@ public class ChunkGeneratorLevel5 extends ChunkGeneratorBackroomsBase {
                 if (((h >>> 3) & 7L) == 1L) {
                     set(primer, secret, floorY + 2, z, state(ModBlocks.SUPPLY_CRATE));
                     set(primer, xWall == 6 ? 5 : 10, floorY + 2, z, AIR);
-                } else if (((h >>> 3) & 7L) == 2L) {
+                } else if (((h >>> 3) & 7L) == 2L && z == 7 && isLandmarkChunk(seed, chunkX, chunkZ, 11, 57 + story)) {
                     placeThreshold(primer, secret, floorY + 2, z, 0);
                 } else {
                     set(primer, xWall == 6 ? 5 : 10, floorY + 2, z, paper);
@@ -375,7 +375,7 @@ public class ChunkGeneratorLevel5 extends ChunkGeneratorBackroomsBase {
                 set(primer, 13, floorY + 3, i, curtain);
             }
         }
-        if ((h & 3L) != 0L && !stairs) {
+        if (story == 13 && isLandmarkChunk(seed, chunkX, chunkZ, 11, 58) && !stairs) {
             int dx = 12;
             int dz = 4 + (int) Math.floorMod(h >>> 8, 6L);
             placeThreshold(primer, dx, floorY + 1, dz, (h & 1L) == 0L ? 1 : 0);

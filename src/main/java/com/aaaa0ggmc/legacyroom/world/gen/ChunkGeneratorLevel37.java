@@ -99,7 +99,7 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
                 set(primer, lx, ABYSS_FLOOR, lz, dark);
             }
         }
-        if ((bx & 63) == 16 && (bz & 63) == 32) {
+        if (isLandmarkChunk(s, bx >> 4, bz >> 4, 11, 371)) {
             placeThreshold(primer, 8, ABYSS_FLOOR + 4, 4, 1);
             set(primer, 8, ABYSS_FLOOR + 3, 4, dark);
             set(primer, 7, ABYSS_FLOOR + 4, 4, AIR);
@@ -348,7 +348,7 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
             }
         }
         roofStairs(primer, bx, bz, white, s);
-        if ((hash2d(s ^ 0x3700L, bx >> 5, bz >> 5) & 11L) == 3L) {
+        if (isLandmarkChunk(s, bx >> 4, bz >> 4, 11, 372)) {
             int dx = 4 + (hashInt(s, bx, bz) % 7);
             int dz = 4 + (hashInt(s ^ 3L, bx, bz) % 7);
             int deck = roofDeck(bx + dx, bz + dz, s);

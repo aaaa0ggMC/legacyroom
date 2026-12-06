@@ -73,4 +73,21 @@ public class BlockSteamPipe extends Block {
         double z = pos.getZ() + 0.5 + (rand.nextDouble() - 0.5) * 0.6;
         world.spawnParticle(EnumParticleTypes.CLOUD, x, y, z, 0.0, 0.04, 0.0);
     }
+
+    private static final AxisAlignedBB PIPE_BOX = new AxisAlignedBB(0.0D, 0.1875D, 0.1875D, 1.0D, 0.8125D, 0.8125D);
+
+    @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, net.minecraft.world.IBlockAccess source, BlockPos pos) {
+        return PIPE_BOX;
+    }
+
+    @Override
+    public boolean isOpaqueCube(IBlockState state) {
+        return false;
+    }
+
+    @Override
+    public boolean isFullCube(IBlockState state) {
+        return false;
+    }
 }

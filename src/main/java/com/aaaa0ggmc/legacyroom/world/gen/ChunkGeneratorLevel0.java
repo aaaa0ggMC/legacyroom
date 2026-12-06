@@ -47,8 +47,10 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
         IBlockState lightOff = ModBlocks.FLUORESCENT_LIGHT != null
                 ? ModBlocks.FLUORESCENT_LIGHT.getStateFromMeta(1) : tile;
         IBlockState crate = state(ModBlocks.SUPPLY_CRATE);
-        IBlockState ladder = state(ModBlocks.POOL_LADDER);
+        IBlockState ladder = state(ModBlocks.IRON_LADDER);
         IBlockState concrete = state(ModBlocks.INDUSTRIAL_CONCRETE);
+        IBlockState grate = state(ModBlocks.RUSTED_GRATE);
+        IBlockState vent = state(ModBlocks.VENT_GRATE);
         IBlockState planks = Blocks.PLANKS.getDefaultState();
         IBlockState brick = state(ModBlocks.MAINTENANCE_BRICK);
 
@@ -63,10 +65,10 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
         for (int story = 0; story < STORIES; story++) {
             paintStory(primer, chunkX, chunkZ, wx0, wz0, story,
                     yellow, baseTrim, torn, red, carpet, stain, tile, brokenCeil,
-                    black, lightOn, lightOff, crate, concrete);
+                    black, lightOn, lightOff, crate, concrete, grate, vent);
         }
 
-        // Pass 2 — vertical connectors after every floor exists, so upper slabs cannot reseal them.
+        // Pass 2 — vertical connectors & rare framed threshold doors after all stories exist.
         VerticalConnectorPass.Palette palette = new VerticalConnectorPass.Palette(
                 carpet, carpet, yellow, baseTrim, black, lightOn, tile);
         for (int story = 0; story < STORIES - 1; story++) {
@@ -76,6 +78,14 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
             } else if (VerticalConnectorPass.hasAtrium(seed, chunkX, chunkZ, story, MAX_STORY, 4)) {
                 VerticalConnectorPass.carveAtrium(primer, seed, chunkX, chunkZ,
                         BASE_Y, STORY_H, story, MAX_STORY, palette);
+            }
+            // Rare framed threshold exit alcove (~1 per 121 chunks on every 3rd story)
+            if ((story % 3 == 2) && isLandmarkChunk(seed, chunkX, chunkZ, 11, 109 + story)
+                    && !(chunkX == 0 && chunkZ == 0)) {
+                int floorY = BASE_Y + story * STORY_H;
+                boolean redZone = BackroomsNoiseField.noise3d(seed ^ 0x8ED00L,
+                        (wx0 + 8) * 0.008, story * 0.35, (wz0 + 8) * 0.008) > 0.72;
+                carveExitAlcove(primer, floorY, carpet, black, redZone ? 1 : 0);
             }
         }
 
@@ -94,7 +104,7 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
                             IBlockState yellow, IBlockState baseTrim, IBlockState torn, IBlockState red,
                             IBlockState carpet, IBlockState stain, IBlockState tile, IBlockState brokenCeil,
                             IBlockState black, IBlockState lightOn, IBlockState lightOff,
-                            IBlockState crate, IBlockState concrete) {
+                            IBlockState crate, IBlockState concrete, IBlockState grate, IBlockState vent) {
         int floorY = BASE_Y + story * STORY_H;
         long storySeed = seed ^ (story * 0x9E3779B97F4A7C15L);
         double[][] openness = new double[16][16];
@@ -112,38 +122,38 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
             }
         }
 
-        // Local ceiling height: crushed corridors, standard lobby, or lifted halls.
-        int[][] ceilY = new int[16][16];
-        for (int lx = 0; lx < 16; lx++) {
-            for (int lz = 0; lz < 16; lz++) {
-                double open = openness[lx][lz];
-                double rot = decay[lx][lz];
-                int rise;
-                if (open >= 0.68 && rot < 0.55) {
-                    rise = 7;
-                } else if (open < 0.28 || (rot > 0.72 && open < 0.50)) {
-                    rise = 4;
-                } else {
-                    rise = 6;
-                }
-                ceilY[lx][lz] = floorY + rise;
-            }
-        }
+        // Uniform architectural ceiling elevation (floorY + 6) with solid structural plenum above
+        // and neat, orthogonal 2-high maintenance air ducts every 24 blocks instead of a messy jagged crawlspace.
+        int cy = floorY + 6;
+        int ductShift = (int) Math.floorMod(story * 7L, 24L);
 
         for (int lx = 0; lx < 16; lx++) {
             int wx = wx0 + lx;
+            int dx = Math.floorMod(wx + ductShift, 24);
             for (int lz = 0; lz < 16; lz++) {
                 int wz = wz0 + lz;
+                int dz = Math.floorMod(wz + ductShift, 24);
                 double open = openness[lx][lz];
                 double rot = decay[lx][lz];
                 boolean redHere = redRoom[lx][lz];
                 boolean wall = BackroomsNoiseField.isIrregularWall(storySeed, wx, wz, open);
                 boolean pillar = !wall && BackroomsNoiseField.isIrregularPillar(storySeed, wx, wz, open);
-                int cy = ceilY[lx][lz];
 
                 set(primer, lx, floorY, lz, floorOf(storySeed, wx, wz, rot, redHere, carpet, stain));
-                paintCeiling(primer, storySeed, wx, wz, lx, lz, floorY, cy, rot, redHere,
-                        tile, brokenCeil, lightOn, lightOff, concrete);
+
+                // Clean structural slab above ceiling (floorY+7..floorY+9), with tidy maintenance ducts
+                boolean inDuct = (dx >= 10 && dx <= 12) || (dz >= 10 && dz <= 12);
+                if (inDuct) {
+                    set(primer, lx, floorY + 7, lz, grate);
+                    // floorY+8..floorY+9 remain clean 2-high air duct corridor under next story's floor
+                } else {
+                    set(primer, lx, floorY + 7, lz, concrete);
+                    set(primer, lx, floorY + 8, lz, concrete);
+                    set(primer, lx, floorY + 9, lz, concrete);
+                }
+
+                paintCeiling(primer, storySeed, wx, wz, lx, lz, floorY, cy, rot, redHere, inDuct,
+                        tile, brokenCeil, vent, lightOn, lightOff);
                 if (wall || pillar) {
                     paintColumn(primer, storySeed, wx, wz, lx, lz, floorY, cy, rot, redHere, pillar,
                             yellow, baseTrim, torn, red, black);
@@ -184,27 +194,17 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
     }
 
     private void paintCeiling(ChunkPrimer primer, long storySeed, int wx, int wz, int lx, int lz,
-                              int floorY, int ceilY, double decay, boolean red,
-                              IBlockState tile, IBlockState brokenCeil,
-                              IBlockState lightOn, IBlockState lightOff, IBlockState concrete) {
-        boolean collapse = decay > 0.78
-                && BackroomsNoiseField.warpedFbm2d(storySeed ^ 0xCE110L, wx, wz, 0.07, 0.3) > 0.58;
-        if (collapse && ceilY <= floorY + 6) {
-            set(primer, lx, ceilY, lz, brokenCeil);
-            // Dark crawlspace between this ceiling and the next floor, with sparse concrete joists.
-            int beamY = floorY + 8;
-            if (beamY > ceilY && beamY < floorY + STORY_H
-                    && BackroomsNoiseField.unit2(storySeed ^ 0xBEA1L, wx >> 2, wz) > 0.72
-                    && (Math.floorMod(wx, 5) == 0 || Math.floorMod(wz, 7) == 0)) {
-                set(primer, lx, beamY, lz, concrete);
-            }
+                              int floorY, int ceilY, double decay, boolean red, boolean inDuct,
+                              IBlockState tile, IBlockState brokenCeil, IBlockState vent,
+                              IBlockState lightOn, IBlockState lightOff) {
+        if (inDuct && (Math.floorMod(wx, 12) == 11 && Math.floorMod(wz, 12) == 11)) {
+            set(primer, lx, ceilY, lz, vent);
             return;
         }
-
         IBlockState lamp = lampAt(storySeed, wx, wz, decay, red, tile, lightOn, lightOff);
         if (lamp != null) {
             set(primer, lx, ceilY, lz, lamp);
-        } else if (decay > 0.62 && BackroomsNoiseField.unit2(storySeed ^ 0x70A1L, wx, wz) > 0.82) {
+        } else if (decay > 0.76 && BackroomsNoiseField.unit2(storySeed ^ 0x70A1L, wx, wz) > 0.88) {
             set(primer, lx, ceilY, lz, brokenCeil);
         } else {
             set(primer, lx, ceilY, lz, tile);
@@ -316,15 +316,21 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
             return;
         }
 
-        if (roll > 0.9986 && roll < 0.99905 && decay < 0.85 && ceilY >= floorY + 5) {
-            int mode = red ? 1 : 0;
-            placeThreshold(primer, lx, floorY + 1, lz, mode);
-            return;
-        }
-
-        if (roll > 0.9986 && decay > 0.28) {
+        if (roll > 0.9992 && decay > 0.28) {
             set(primer, lx, floorY + 1, lz, crate);
         }
+    }
+
+    /**
+     * Rare framed threshold doorway alcove carved in pass 2 with clear approach and overhead exit sign.
+     */
+    private void carveExitAlcove(ChunkPrimer primer, int floorY, IBlockState carpet, IBlockState frame, int mode) {
+        fillBox(primer, 6, floorY, 6, 10, floorY, 10, carpet);
+        fillBox(primer, 6, floorY + 1, 6, 10, floorY + 5, 10, AIR);
+        fillColumn(primer, 7, floorY + 1, floorY + 4, 8, frame);
+        fillColumn(primer, 9, floorY + 1, floorY + 4, 8, frame);
+        set(primer, 8, floorY + 4, 8, frame);
+        placeThreshold(primer, 8, floorY + 1, 8, mode);
     }
 
     /**

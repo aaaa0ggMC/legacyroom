@@ -35,7 +35,7 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
         IBlockState pallet = state(ModBlocks.SHIPPING_PALLET);
         IBlockState crate = state(ModBlocks.SUPPLY_CRATE);
         IBlockState grate = state(ModBlocks.RUSTED_GRATE);
-        IBlockState ladder = state(ModBlocks.POOL_LADDER);
+        IBlockState ladder = state(ModBlocks.IRON_LADDER);
 
         int wx0 = chunkX << 4;
         int wz0 = chunkZ << 4;
@@ -151,9 +151,9 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
                 buildMegOutpost(primer, floorY, ceilY, caution, grate, lamp, crate, shelf);
             }
 
-            // Threshold doors
-            long dh = hash2d(storySeed ^ 0xD001L, chunkX, chunkZ);
-            if ((dh & 31L) == 6L) {
+            // Rare threshold doors (~1 per 121 chunks on select stories)
+            if ((story % 4 == 0) && isLandmarkChunk(seed, chunkX, chunkZ, 11, 209 + story)) {
+                long dh = hash2d(storySeed ^ 0xD001L, chunkX, chunkZ);
                 int mode = ((dh >>> 8) & 3L) == 0L ? 1 : 0; // 0 -> L2, 1 -> L4
                 placeThreshold(primer, 13, floorY + 1, 7, mode);
             }

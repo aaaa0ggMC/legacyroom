@@ -42,7 +42,7 @@ public class ChunkGeneratorLevel11 extends ChunkGeneratorBackroomsBase {
                 }
             }
         }
-        if (isLandmarkChunk(seed, chunkX, chunkZ, 7, 110)) {
+        if (isLandmarkChunk(seed, chunkX, chunkZ, 9, 110)) {
             emptyMetro(primer, chunkX, chunkZ);
         } else if (zone == 0) {
             neonAvenue(primer, wx0, wz0);

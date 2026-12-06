@@ -109,6 +109,7 @@ public final class ModBlocks {
     public static Block GLITCH_SEAM;
     public static Block THRESHOLD_DOOR;
     public static Block EXIT_SIGN;
+    public static Block IRON_LADDER;
 
     private ModBlocks() {
     }
