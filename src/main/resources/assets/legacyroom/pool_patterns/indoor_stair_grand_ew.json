@@ -1,0 +1,693 @@
+{
+  "id": "indoor_stair_grand_ew",
+  "category": "stair",
+  "grid_units": [
+    2,
+    2,
+    1
+  ],
+  "size": [
+    32,
+    20,
+    16
+  ],
+  "weight": 12,
+  "min_story": 0,
+  "max_story": 4,
+  "open_sky": false,
+  "palette": {
+    "W": "pool_tile_white",
+    "C": "pool_tile_cyan",
+    "M": "pool_tile_mosaic",
+    "D": "pool_tile_deep",
+    "K": "dark_pool_tile",
+    "P": "tile_pillar",
+    "G": "skylight_glass",
+    "R": "pool_drain",
+    "~": "water",
+    ".": "air"
+  },
+  "connectors": [
+    {
+      "face": "WEST",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        0,
+        1,
+        6
+      ],
+      "width": 4,
+      "height": 4,
+      "socket": "STAIR_SHAFT",
+      "approach": {
+        "mode": "FLUSH_ONLY",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "EAST",
+      "cell": [
+        1,
+        1,
+        0
+      ],
+      "pos": [
+        31,
+        11,
+        8
+      ],
+      "width": 4,
+      "height": 4,
+      "socket": "STAIR_SHAFT",
+      "approach": {
+        "mode": "FLUSH_ONLY",
+        "water_level": -1,
+        "walkway_y": 11,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "SOUTH",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        13,
+        1,
+        15
+      ],
+      "width": 4,
+      "height": 4,
+      "socket": "ARCH_DRY",
+      "approach": {
+        "mode": "FLUSH_ONLY",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "NORTH",
+      "cell": [
+        1,
+        1,
+        0
+      ],
+      "pos": [
+        24,
+        11,
+        0
+      ],
+      "width": 4,
+      "height": 4,
+      "socket": "ARCH_DRY",
+      "approach": {
+        "mode": "FLUSH_ONLY",
+        "water_level": -1,
+        "walkway_y": 11,
+        "clear_depth": 2
+      }
+    }
+  ],
+  "ops": [
+    {
+      "op": "box",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        31,
+        19,
+        15
+      ],
+      "block": "W",
+      "hollow": true
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        30,
+        1,
+        14
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        16,
+        10,
+        1
+      ],
+      "to": [
+        30,
+        11,
+        14
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        2,
+        9,
+        2
+      ],
+      "to": [
+        6,
+        9,
+        3
+      ],
+      "block": "G"
+    },
+    {
+      "op": "fill",
+      "from": [
+        2,
+        9,
+        10
+      ],
+      "to": [
+        6,
+        9,
+        13
+      ],
+      "block": "G"
+    },
+    {
+      "op": "stairs",
+      "from": [
+        2,
+        1,
+        4
+      ],
+      "dir": "EAST",
+      "steps": 11,
+      "width": 5,
+      "block": "W",
+      "clear_h": 5
+    },
+    {
+      "op": "fill",
+      "from": [
+        13,
+        11,
+        4
+      ],
+      "to": [
+        16,
+        11,
+        8
+      ],
+      "block": "W"
+    },
+    {
+      "op": "column",
+      "x": 3,
+      "z": 3,
+      "y0": 2,
+      "y1": 4,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 7,
+      "z": 3,
+      "y0": 6,
+      "y1": 8,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 11,
+      "z": 3,
+      "y0": 10,
+      "y1": 13,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 3,
+      "z": 9,
+      "y0": 2,
+      "y1": 4,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 7,
+      "z": 9,
+      "y0": 6,
+      "y1": 8,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 11,
+      "z": 9,
+      "y0": 10,
+      "y1": 13,
+      "block": "P"
+    },
+    {
+      "op": "stairs",
+      "from": [
+        2,
+        1,
+        11
+      ],
+      "dir": "EAST",
+      "steps": 10,
+      "width": 3,
+      "block": "C",
+      "clear_h": 1,
+      "solid_under": true
+    },
+    {
+      "op": "fill",
+      "from": [
+        2,
+        2,
+        11
+      ],
+      "to": [
+        2,
+        2,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        3,
+        3,
+        11
+      ],
+      "to": [
+        3,
+        3,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        4,
+        4,
+        11
+      ],
+      "to": [
+        4,
+        4,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        5,
+        5,
+        11
+      ],
+      "to": [
+        5,
+        5,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        6,
+        6,
+        11
+      ],
+      "to": [
+        6,
+        6,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        7,
+        7,
+        11
+      ],
+      "to": [
+        7,
+        7,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        8,
+        8,
+        11
+      ],
+      "to": [
+        8,
+        8,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        9,
+        9,
+        11
+      ],
+      "to": [
+        9,
+        9,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        10,
+        10,
+        11
+      ],
+      "to": [
+        10,
+        10,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        11,
+        11,
+        11
+      ],
+      "to": [
+        11,
+        11,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        0,
+        11
+      ],
+      "to": [
+        4,
+        0,
+        13
+      ],
+      "block": "D"
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        1,
+        11
+      ],
+      "to": [
+        3,
+        1,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        22,
+        10,
+        2
+      ],
+      "to": [
+        28,
+        10,
+        4
+      ],
+      "block": "C"
+    },
+    {
+      "op": "fill",
+      "from": [
+        22,
+        11,
+        2
+      ],
+      "to": [
+        28,
+        11,
+        4
+      ],
+      "block": "~"
+    },
+    {
+      "op": "set",
+      "pos": [
+        25,
+        10,
+        3
+      ],
+      "block": "R"
+    },
+    {
+      "op": "fill",
+      "from": [
+        18,
+        19,
+        5
+      ],
+      "to": [
+        26,
+        19,
+        10
+      ],
+      "block": "G"
+    },
+    {
+      "op": "column",
+      "x": 18,
+      "z": 12,
+      "y0": 12,
+      "y1": 16,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 26,
+      "z": 12,
+      "y0": 12,
+      "y1": 16,
+      "block": "P"
+    },
+    {
+      "op": "set",
+      "pos": [
+        4,
+        0,
+        12
+      ],
+      "block": "R"
+    },
+    {
+      "op": "arch",
+      "face": "WEST",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "y0": 1,
+      "width": 4,
+      "height": 4,
+      "water": false,
+      "center": 6
+    },
+    {
+      "op": "arch",
+      "face": "EAST",
+      "cell": [
+        1,
+        1,
+        0
+      ],
+      "y0": 11,
+      "width": 4,
+      "height": 4,
+      "water": false,
+      "center": 8
+    },
+    {
+      "op": "arch",
+      "face": "SOUTH",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "y0": 1,
+      "width": 4,
+      "height": 4,
+      "water": false,
+      "center": 13
+    },
+    {
+      "op": "arch",
+      "face": "NORTH",
+      "cell": [
+        1,
+        1,
+        0
+      ],
+      "y0": 11,
+      "width": 4,
+      "height": 4,
+      "water": false,
+      "center": 24
+    }
+  ],
+  "poi_slots": [
+    {
+      "pos": [
+        2,
+        2,
+        2
+      ],
+      "chance": 0.7,
+      "facing": "SOUTH",
+      "pool": [
+        "pool_step_bench",
+        "pool_lounger"
+      ]
+    },
+    {
+      "pos": [
+        14,
+        2,
+        2
+      ],
+      "chance": 0.6,
+      "facing": "NORTH",
+      "pool": [
+        "supply_crate",
+        "pool_buoy_ring"
+      ]
+    },
+    {
+      "pos": [
+        20,
+        12,
+        12
+      ],
+      "chance": 0.7,
+      "facing": "NORTH",
+      "pool": [
+        "pool_lounger",
+        "pool_umbrella"
+      ]
+    },
+    {
+      "pos": [
+        28,
+        12,
+        12
+      ],
+      "chance": 0.65,
+      "facing": "WEST",
+      "pool": [
+        "pool_step_bench",
+        "pool_shower"
+      ]
+    },
+    {
+      "pos": [
+        18,
+        12,
+        6
+      ],
+      "chance": 0.5,
+      "facing": "SOUTH",
+      "pool": [
+        "pool_handrail",
+        "pool_buoy_ring"
+      ]
+    }
+  ],
+  "random_blocks": [
+    {
+      "region": [
+        [
+          1,
+          0,
+          11
+        ],
+        [
+          4,
+          0,
+          13
+        ]
+      ],
+      "chance": 0.2,
+      "choices": [
+        "M"
+      ],
+      "only_if": "D"
+    },
+    {
+      "pos": [
+        3,
+        0,
+        12
+      ],
+      "chance": 0.7,
+      "choices": [
+        "R"
+      ]
+    },
+    {
+      "pos": [
+        26,
+        10,
+        3
+      ],
+      "chance": 0.55,
+      "choices": [
+        "R",
+        "M"
+      ]
+    }
+  ]
+}

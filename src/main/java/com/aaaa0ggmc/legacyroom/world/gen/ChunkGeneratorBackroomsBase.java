@@ -64,12 +64,18 @@ public abstract class ChunkGeneratorBackroomsBase implements IChunkGenerator {
         return biome;
     }
 
+    protected boolean hasBedrockFloor() {
+        return true;
+    }
+
     @Override
     public Chunk generateChunk(int x, int z) {
         long t0 = com.aaaa0ggmc.legacyroom.core.ProfilerBridge.begin();
         ChunkPrimer primer = new ChunkPrimer();
         buildTerrain(x, z, primer);
-        fillBedrock(primer);
+        if (hasBedrockFloor()) {
+            fillBedrock(primer);
+        }
         Chunk chunk = new Chunk(world, primer, x, z);
         byte[] biomes = chunk.getBiomeArray();
         Biome b = getBiome();

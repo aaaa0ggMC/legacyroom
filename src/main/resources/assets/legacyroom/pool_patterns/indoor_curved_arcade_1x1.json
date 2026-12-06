@@ -1,0 +1,439 @@
+{
+  "id": "indoor_curved_arcade_1x1",
+  "category": "indoor",
+  "grid_units": [
+    1,
+    1,
+    1
+  ],
+  "size": [
+    16,
+    10,
+    16
+  ],
+  "weight": 12,
+  "min_story": 0,
+  "max_story": 5,
+  "open_sky": false,
+  "palette": {
+    "W": "pool_tile_white",
+    "C": "pool_tile_cyan",
+    "M": "pool_tile_mosaic",
+    "D": "pool_tile_deep",
+    "K": "dark_pool_tile",
+    "P": "tile_pillar",
+    "G": "skylight_glass",
+    "R": "pool_drain",
+    "~": "water",
+    ".": "air"
+  },
+  "connectors": [
+    {
+      "face": "NORTH",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        8,
+        1,
+        0
+      ],
+      "width": 4,
+      "height": 4,
+      "socket": "ARCH_DRY",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "SOUTH",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        8,
+        1,
+        15
+      ],
+      "width": 4,
+      "height": 4,
+      "socket": "ARCH_DRY",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "WEST",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        0,
+        1,
+        8
+      ],
+      "width": 4,
+      "height": 4,
+      "socket": "ARCH_DRY",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "EAST",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        15,
+        1,
+        8
+      ],
+      "width": 4,
+      "height": 4,
+      "socket": "ARCH_DRY",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    }
+  ],
+  "ops": [
+    {
+      "op": "box",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        15,
+        9,
+        15
+      ],
+      "block": "W",
+      "hollow": true
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        14,
+        1,
+        14
+      ],
+      "block": "W"
+    },
+    {
+      "op": "cylinder",
+      "cx": 8.0,
+      "cz": 8.0,
+      "r": 6.2,
+      "y0": 2,
+      "y1": 7,
+      "block": "W",
+      "hollow": true
+    },
+    {
+      "op": "cylinder",
+      "cx": 8.0,
+      "cz": 8.0,
+      "r": 5.0,
+      "y0": 0,
+      "y1": 0,
+      "block": "C"
+    },
+    {
+      "op": "cylinder",
+      "cx": 8.0,
+      "cz": 8.0,
+      "r": 5.0,
+      "y0": 1,
+      "y1": 1,
+      "block": "~"
+    },
+    {
+      "op": "cylinder",
+      "cx": 8.0,
+      "cz": 8.0,
+      "r": 2.0,
+      "y0": 0,
+      "y1": 1,
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        6,
+        1,
+        1
+      ],
+      "to": [
+        9,
+        1,
+        14
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        1,
+        6
+      ],
+      "to": [
+        14,
+        1,
+        9
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        6,
+        2,
+        1
+      ],
+      "to": [
+        9,
+        6,
+        14
+      ],
+      "block": "."
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        2,
+        6
+      ],
+      "to": [
+        14,
+        6,
+        9
+      ],
+      "block": "."
+    },
+    {
+      "op": "cylinder",
+      "cx": 8.0,
+      "cz": 8.0,
+      "r": 2.2,
+      "y0": 9,
+      "y1": 9,
+      "block": "G"
+    },
+    {
+      "op": "set",
+      "pos": [
+        8,
+        0,
+        8
+      ],
+      "block": "R"
+    },
+    {
+      "op": "set",
+      "pos": [
+        8,
+        2,
+        8
+      ],
+      "block": "pool_umbrella"
+    },
+    {
+      "op": "set",
+      "pos": [
+        4,
+        2,
+        8
+      ],
+      "block": "pool_buoy_ring"
+    },
+    {
+      "op": "set",
+      "pos": [
+        11,
+        2,
+        8
+      ],
+      "block": "pool_buoy_ring"
+    },
+    {
+      "op": "arch",
+      "face": "NORTH",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "y0": 1,
+      "width": 4,
+      "height": 4,
+      "water": false
+    },
+    {
+      "op": "arch",
+      "face": "SOUTH",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "y0": 1,
+      "width": 4,
+      "height": 4,
+      "water": false
+    },
+    {
+      "op": "arch",
+      "face": "WEST",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "y0": 1,
+      "width": 4,
+      "height": 4,
+      "water": false
+    },
+    {
+      "op": "arch",
+      "face": "EAST",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "y0": 1,
+      "width": 4,
+      "height": 4,
+      "water": false
+    }
+  ],
+  "poi_slots": [
+    {
+      "pos": [
+        2,
+        2,
+        2
+      ],
+      "chance": 0.7,
+      "facing": "SOUTH",
+      "pool": [
+        "pool_step_bench",
+        "pool_shower"
+      ]
+    },
+    {
+      "pos": [
+        13,
+        2,
+        2
+      ],
+      "chance": 0.65,
+      "facing": "WEST",
+      "pool": [
+        "pool_lounger",
+        "pool_buoy_ring"
+      ]
+    },
+    {
+      "pos": [
+        2,
+        2,
+        13
+      ],
+      "chance": 0.65,
+      "facing": "EAST",
+      "pool": [
+        "pool_step_bench",
+        "supply_crate"
+      ]
+    },
+    {
+      "pos": [
+        13,
+        2,
+        13
+      ],
+      "chance": 0.55,
+      "facing": "NORTH",
+      "pool": [
+        "pool_shower",
+        "pool_lounger"
+      ]
+    }
+  ],
+  "random_blocks": [
+    {
+      "region": [
+        [
+          3,
+          0,
+          3
+        ],
+        [
+          12,
+          0,
+          12
+        ]
+      ],
+      "chance": 0.14,
+      "choices": [
+        "M"
+      ],
+      "only_if": "C"
+    },
+    {
+      "pos": [
+        6,
+        0,
+        8
+      ],
+      "chance": 0.6,
+      "choices": [
+        "R"
+      ]
+    },
+    {
+      "pos": [
+        8,
+        0,
+        5
+      ],
+      "chance": 0.5,
+      "choices": [
+        "M",
+        "C"
+      ]
+    }
+  ]
+}

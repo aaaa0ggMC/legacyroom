@@ -1,0 +1,712 @@
+package com.aaaa0ggmc.legacyroom.world.gen.pool;
+
+import com.aaaa0ggmc.legacyroom.blocks.BlockDirectionalShaped;
+import com.aaaa0ggmc.legacyroom.blocks.BlockPoolLadder;
+import com.aaaa0ggmc.legacyroom.init.ModBlocks;
+import com.aaaa0ggmc.legacyroom.world.gen.layout.BackroomsNoiseField;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.world.chunk.ChunkPrimer;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Data-driven 3D Poolrooms architectural pattern loaded from {@code assets/legacyroom/pool_patterns/*.json}.
+ * Executes high-level architectural primitives (box, fill, cylinder, dome, vault, arch, stairs, column,
+ * line, set) into a cached 3D voxel template, auto-orients wall-hugging waterlogged ladders, and applies
+ * randomized internal POI slots & surface block accents per placed instance.
+ */
+public final class PoolPattern {
+
+    public static final int CELL_W = 16;
+    public static final int CELL_H = 10;
+    public static final int CELL_D = 16;
+
+    public static final class Connector {
+        public final EnumFacing face;
+        public final int cellX, cellY, cellZ;
+        public final int posX, posY, posZ;
+        public final int width, height;
+        public final String socket;
+        public final String approachMode;
+        public final int waterLevel;
+
+        Connector(EnumFacing face, int cellX, int cellY, int cellZ, int posX, int posY, int posZ,
+                  int width, int height, String socket, String approachMode, int waterLevel) {
+            this.face = face;
+            this.cellX = cellX;
+            this.cellY = cellY;
+            this.cellZ = cellZ;
+            this.posX = posX;
+            this.posY = posY;
+            this.posZ = posZ;
+            this.width = width;
+            this.height = height;
+            this.socket = socket;
+            this.approachMode = approachMode;
+            this.waterLevel = waterLevel;
+        }
+    }
+
+    public static final class PoiSlot {
+        public final int x, y, z;
+        public final double chance;
+        public final EnumFacing facing;
+        public final List<String> pool;
+
+        PoiSlot(int x, int y, int z, double chance, EnumFacing facing, List<String> pool) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.chance = chance;
+            this.facing = facing;
+            this.pool = pool;
+        }
+    }
+
+    public static final class RandomBlockRule {
+        public final int x0, y0, z0, x1, y1, z1;
+        public final double chance;
+        public final String onlyIf;
+        public final List<String> choices;
+
+        RandomBlockRule(int x0, int y0, int z0, int x1, int y1, int z1,
+                        double chance, String onlyIf, List<String> choices) {
+            this.x0 = x0;
+            this.y0 = y0;
+            this.z0 = z0;
+            this.x1 = x1;
+            this.y1 = y1;
+            this.z1 = z1;
+            this.chance = chance;
+            this.onlyIf = onlyIf;
+            this.choices = choices;
+        }
+    }
+
+    public final String id;
+    public final String category;
+    public final int gx, gy, gz;
+    public final int sx, sy, sz;
+    public final int weight;
+    public final int minStory;
+    public final int maxStory;
+    public final boolean openSky;
+    public final List<Connector> connectors;
+    public final List<PoiSlot> poiSlots;
+    public final List<RandomBlockRule> randomBlocks;
+
+    private final JsonObject rawJson;
+    private final Map<String, String> palette;
+    private volatile IBlockState[][][] baked;
+
+    private PoolPattern(String id, String category, int gx, int gy, int gz, int weight,
+                        int minStory, int maxStory, boolean openSky,
+                        Map<String, String> palette, List<Connector> connectors,
+                        List<PoiSlot> poiSlots, List<RandomBlockRule> randomBlocks, JsonObject rawJson) {
+        this.id = id;
+        this.category = category;
+        this.gx = gx;
+        this.gy = gy;
+        this.gz = gz;
+        this.sx = gx * CELL_W;
+        this.sy = gy * CELL_H;
+        this.sz = gz * CELL_D;
+        this.weight = Math.max(1, weight);
+        this.minStory = minStory;
+        this.maxStory = maxStory;
+        this.openSky = openSky;
+        this.palette = palette;
+        this.connectors = connectors;
+        this.poiSlots = poiSlots;
+        this.randomBlocks = randomBlocks;
+        this.rawJson = rawJson;
+    }
+
+    public static PoolPattern parse(JsonObject obj) {
+        String id = obj.get("id").getAsString();
+        String category = obj.get("category").getAsString().toLowerCase(Locale.ROOT);
+        JsonArray gu = obj.getAsJsonArray("grid_units");
+        int gx = gu.get(0).getAsInt();
+        int gy = gu.get(1).getAsInt();
+        int gz = gu.get(2).getAsInt();
+        int weight = obj.has("weight") ? obj.get("weight").getAsInt() : 10;
+        int minStory = obj.has("min_story") ? obj.get("min_story").getAsInt() : 0;
+        int maxStory = obj.has("max_story") ? obj.get("max_story").getAsInt() : 5;
+        boolean openSky = obj.has("open_sky") && obj.get("open_sky").getAsBoolean();
+
+        Map<String, String> palette = new HashMap<>();
+        if (obj.has("palette") && obj.get("palette").isJsonObject()) {
+            for (Map.Entry<String, JsonElement> e : obj.getAsJsonObject("palette").entrySet()) {
+                palette.put(e.getKey(), e.getValue().getAsString());
+            }
+        }
+
+        List<Connector> connectors = new ArrayList<>();
+        if (obj.has("connectors") && obj.get("connectors").isJsonArray()) {
+            for (JsonElement ce : obj.getAsJsonArray("connectors")) {
+                JsonObject c = ce.getAsJsonObject();
+                EnumFacing face = parseFacing(c.get("face").getAsString(), EnumFacing.NORTH);
+                JsonArray cell = c.has("cell") ? c.getAsJsonArray("cell") : null;
+                int cx = cell != null ? cell.get(0).getAsInt() : 0;
+                int cy = cell != null ? cell.get(1).getAsInt() : 0;
+                int cz = cell != null ? cell.get(2).getAsInt() : 0;
+                JsonArray pos = c.getAsJsonArray("pos");
+                int px = pos.get(0).getAsInt();
+                int py = pos.get(1).getAsInt();
+                int pz = pos.get(2).getAsInt();
+                int width = c.has("width") ? c.get("width").getAsInt() : 6;
+                int height = c.has("height") ? c.get("height").getAsInt() : 5;
+                String socket = c.has("socket") ? c.get("socket").getAsString() : "ARCH_WATER";
+                String mode = "FLUSH_OR_BRIDGE";
+                int waterLvl = 1;
+                if (c.has("approach") && c.get("approach").isJsonObject()) {
+                    JsonObject app = c.getAsJsonObject("approach");
+                    if (app.has("mode")) mode = app.get("mode").getAsString();
+                    if (app.has("water_level")) waterLvl = app.get("water_level").getAsInt();
+                }
+                connectors.add(new Connector(face, cx, cy, cz, px, py, pz, width, height, socket, mode, waterLvl));
+            }
+        }
+
+        List<PoiSlot> pois = new ArrayList<>();
+        if (obj.has("poi_slots") && obj.get("poi_slots").isJsonArray()) {
+            for (JsonElement pe : obj.getAsJsonArray("poi_slots")) {
+                JsonObject p = pe.getAsJsonObject();
+                JsonArray pos = p.getAsJsonArray("pos");
+                double ch = p.has("chance") ? p.get("chance").getAsDouble() : 0.7;
+                EnumFacing f = p.has("facing") ? parseFacing(p.get("facing").getAsString(), EnumFacing.NORTH) : EnumFacing.NORTH;
+                List<String> pool = new ArrayList<>();
+                for (JsonElement be : p.getAsJsonArray("pool")) {
+                    pool.add(be.getAsString());
+                }
+                pois.add(new PoiSlot(pos.get(0).getAsInt(), pos.get(1).getAsInt(), pos.get(2).getAsInt(), ch, f, pool));
+            }
+        }
+
+        List<RandomBlockRule> rbs = new ArrayList<>();
+        if (obj.has("random_blocks") && obj.get("random_blocks").isJsonArray()) {
+            for (JsonElement re : obj.getAsJsonArray("random_blocks")) {
+                JsonObject r = re.getAsJsonObject();
+                int x0, y0, z0, x1, y1, z1;
+                if (r.has("region")) {
+                    JsonArray reg = r.getAsJsonArray("region");
+                    JsonArray a = reg.get(0).getAsJsonArray();
+                    JsonArray b = reg.get(1).getAsJsonArray();
+                    x0 = Math.min(a.get(0).getAsInt(), b.get(0).getAsInt());
+                    y0 = Math.min(a.get(1).getAsInt(), b.get(1).getAsInt());
+                    z0 = Math.min(a.get(2).getAsInt(), b.get(2).getAsInt());
+                    x1 = Math.max(a.get(0).getAsInt(), b.get(0).getAsInt());
+                    y1 = Math.max(a.get(1).getAsInt(), b.get(1).getAsInt());
+                    z1 = Math.max(a.get(2).getAsInt(), b.get(2).getAsInt());
+                } else {
+                    JsonArray pos = r.getAsJsonArray("pos");
+                    x0 = x1 = pos.get(0).getAsInt();
+                    y0 = y1 = pos.get(1).getAsInt();
+                    z0 = z1 = pos.get(2).getAsInt();
+                }
+                double ch = r.has("chance") ? r.get("chance").getAsDouble() : 0.1;
+                String onlyIf = r.has("only_if") ? r.get("only_if").getAsString() : null;
+                List<String> choices = new ArrayList<>();
+                for (JsonElement ce : r.getAsJsonArray("choices")) {
+                    choices.add(ce.getAsString());
+                }
+                rbs.add(new RandomBlockRule(x0, y0, z0, x1, y1, z1, ch, onlyIf, choices));
+            }
+        }
+
+        return new PoolPattern(id, category, gx, gy, gz, weight, minStory, maxStory, openSky,
+                palette, connectors, pois, rbs, obj);
+    }
+
+    /** Lazy-bakes the 3D voxel array once ModBlocks are registered. Thread-safe. */
+    private IBlockState[][][] getBaked() {
+        IBlockState[][][] ref = baked;
+        if (ref != null) {
+            return ref;
+        }
+        synchronized (this) {
+            if (baked != null) {
+                return baked;
+            }
+            IBlockState air = Blocks.AIR.getDefaultState();
+            IBlockState[][][] g = new IBlockState[sx][sy][sz];
+            for (int x = 0; x < sx; x++) {
+                for (int y = 0; y < sy; y++) {
+                    for (int z = 0; z < sz; z++) {
+                        g[x][y][z] = air;
+                    }
+                }
+            }
+            if (rawJson.has("ops") && rawJson.get("ops").isJsonArray()) {
+                for (JsonElement oe : rawJson.getAsJsonArray("ops")) {
+                    applyOp(g, oe.getAsJsonObject());
+                }
+            }
+            // Post-pass: auto-orient every pool_ladder to hug its nearest adjacent solid wall & auto-waterlog!
+            orientLadders(g);
+            baked = g;
+            return g;
+        }
+    }
+
+    private void orientLadders(IBlockState[][][] g) {
+        // First pass: resolve facing (hugging nearest solid wall, or inheriting from vertical ladder stack)
+        for (int x = 0; x < sx; x++) {
+            for (int z = 0; z < sz; z++) {
+                EnumFacing stackFacing = null;
+                for (int y = 0; y < sy; y++) {
+                    Block blk = g[x][y][z].getBlock();
+                    if (!(blk instanceof BlockPoolLadder)) {
+                        stackFacing = null;
+                        continue;
+                    }
+                    EnumFacing facing = findWallFacing(g, x, y, z);
+                    if (facing != null) {
+                        stackFacing = facing;
+                    } else if (stackFacing != null) {
+                        facing = stackFacing;
+                    } else {
+                        // Look upward in the same column for a wall-mounted segment
+                        for (int uy = y + 1; uy < sy && g[x][uy][z].getBlock() instanceof BlockPoolLadder; uy++) {
+                            EnumFacing uf = findWallFacing(g, x, uy, z);
+                            if (uf != null) {
+                                facing = uf;
+                                stackFacing = uf;
+                                break;
+                            }
+                        }
+                        if (facing == null) {
+                            facing = fallbackBoundaryFacing(x, z);
+                        }
+                    }
+                    boolean wet = isAdjacentWater(g, x, y, z);
+                    BlockPoolLadder.WaterMode mode = BlockPoolLadder.WaterMode.DRY;
+                    if (wet) {
+                        boolean aboveWet = isWater(g, x, y + 1, z)
+                                || (y + 1 < sy && g[x][y + 1][z].getBlock() instanceof BlockPoolLadder
+                                    && isAdjacentWater(g, x, y + 1, z));
+                        mode = aboveWet ? BlockPoolLadder.WaterMode.SUBMERGED : BlockPoolLadder.WaterMode.SURFACE;
+                    }
+                    g[x][y][z] = BlockPoolLadder.withState(blk, facing, mode);
+                }
+            }
+        }
+    }
+
+    private EnumFacing findWallFacing(IBlockState[][][] g, int x, int y, int z) {
+        if (isSolid(g, x, y, z + 1)) return EnumFacing.NORTH;
+        if (isSolid(g, x - 1, y, z)) return EnumFacing.EAST;
+        if (isSolid(g, x, y, z - 1)) return EnumFacing.SOUTH;
+        if (isSolid(g, x + 1, y, z)) return EnumFacing.WEST;
+        return null;
+    }
+
+    private EnumFacing fallbackBoundaryFacing(int x, int z) {
+        if (x == 0) return EnumFacing.EAST;
+        if (x == sx - 1) return EnumFacing.WEST;
+        if (z == 0) return EnumFacing.SOUTH;
+        return EnumFacing.NORTH;
+    }
+
+    private boolean isAdjacentWater(IBlockState[][][] g, int x, int y, int z) {
+        return isWater(g, x + 1, y, z) || isWater(g, x - 1, y, z)
+                || isWater(g, x, y, z + 1) || isWater(g, x, y, z - 1)
+                || isWater(g, x, y + 1, z);
+    }
+
+    private boolean isSolid(IBlockState[][][] g, int x, int y, int z) {
+        if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return false;
+        IBlockState s = g[x][y][z];
+        Material m = s.getMaterial();
+        return m.isSolid() && s.isOpaqueCube();
+    }
+
+    private boolean isWater(IBlockState[][][] g, int x, int y, int z) {
+        if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return false;
+        return g[x][y][z].getMaterial() == Material.WATER;
+    }
+
+    /**
+     * Stamps the slice of this pattern intersecting the current 16x16 chunk into {@code primer},
+     * then applies deterministic random_blocks and poi_slots for this world instance.
+     */
+    public void stampIntoChunk(ChunkPrimer primer, int originX, int originY, int originZ,
+                               int chunkOffX, int chunkOffZ, long instanceSeed) {
+        IBlockState[][][] g = getBaked();
+        int px0 = Math.max(0, chunkOffX - originX);
+        int px1 = Math.min(sx - 1, chunkOffX + 15 - originX);
+        int pz0 = Math.max(0, chunkOffZ - originZ);
+        int pz1 = Math.min(sz - 1, chunkOffZ + 15 - originZ);
+        if (px0 > px1 || pz0 > pz1) {
+            return;
+        }
+
+        for (int x = px0; x <= px1; x++) {
+            int lx = originX + x - chunkOffX;
+            for (int z = pz0; z <= pz1; z++) {
+                int lz = originZ + z - chunkOffZ;
+                for (int y = 0; y < sy; y++) {
+                    int wy = originY + y;
+                    if (wy >= 1 && wy <= 254) {
+                        primer.setBlockState(lx, wy, lz, g[x][y][z]);
+                    }
+                }
+            }
+        }
+
+        // Apply deterministic random_blocks
+        for (int ri = 0; ri < randomBlocks.size(); ri++) {
+            RandomBlockRule rb = randomBlocks.get(ri);
+            if (rb.choices.isEmpty()) continue;
+            IBlockState matchState = rb.onlyIf != null ? resolveState(rb.onlyIf, null) : null;
+            int rx0 = Math.max(px0, rb.x0);
+            int rx1 = Math.min(px1, rb.x1);
+            int rz0 = Math.max(pz0, rb.z0);
+            int rz1 = Math.min(pz1, rb.z1);
+            for (int x = rx0; x <= rx1; x++) {
+                int lx = originX + x - chunkOffX;
+                for (int z = rz0; z <= rz1; z++) {
+                    int lz = originZ + z - chunkOffZ;
+                    for (int y = rb.y0; y <= rb.y1; y++) {
+                        int wy = originY + y;
+                        if (wy < 1 || wy > 254) continue;
+                        if (matchState != null && primer.getBlockState(lx, wy, lz).getBlock() != matchState.getBlock()) {
+                            continue;
+                        }
+                        double roll = BackroomsNoiseField.unit3(instanceSeed ^ (ri * 0x517CL), x, y, z);
+                        if (roll < rb.chance) {
+                            long h = BackroomsNoiseField.hash3(instanceSeed ^ (ri * 0x9E37L), x, y, z);
+                            String pick = rb.choices.get((int) Math.floorMod(h, (long) rb.choices.size()));
+                            primer.setBlockState(lx, wy, lz, resolveState(pick, null));
+                        }
+                    }
+                }
+            }
+        }
+
+        // Apply deterministic poi_slots
+        for (int pi = 0; pi < poiSlots.size(); pi++) {
+            PoiSlot poi = poiSlots.get(pi);
+            if (poi.x < px0 || poi.x > px1 || poi.z < pz0 || poi.z > pz1 || poi.pool.isEmpty()) {
+                continue;
+            }
+            int wy = originY + poi.y;
+            if (wy < 1 || wy > 254) continue;
+            double roll = BackroomsNoiseField.unit3(instanceSeed ^ 0x9010L, poi.x, poi.y, poi.z + pi * 17);
+            if (roll < poi.chance) {
+                long h = BackroomsNoiseField.hash3(instanceSeed ^ 0x9011L, poi.x, poi.y, poi.z + pi * 31);
+                String pick = poi.pool.get((int) Math.floorMod(h, (long) poi.pool.size()));
+                int lx = originX + poi.x - chunkOffX;
+                int lz = originZ + poi.z - chunkOffZ;
+                primer.setBlockState(lx, wy, lz, resolveState(pick, poi.facing));
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Op Rasterizer (100% identical semantics to pool_pattern_tool.py)
+    // ---------------------------------------------------------------------
+
+    private void applyOp(IBlockState[][][] g, JsonObject op) {
+        String kind = op.get("op").getAsString();
+        EnumFacing facing = op.has("facing") ? parseFacing(op.get("facing").getAsString(), EnumFacing.NORTH) : EnumFacing.NORTH;
+
+        if ("box".equals(kind) || "fill".equals(kind)) {
+            JsonArray a = op.getAsJsonArray("from");
+            JsonArray b = op.getAsJsonArray("to");
+            int x0 = Math.min(a.get(0).getAsInt(), b.get(0).getAsInt());
+            int y0 = Math.min(a.get(1).getAsInt(), b.get(1).getAsInt());
+            int z0 = Math.min(a.get(2).getAsInt(), b.get(2).getAsInt());
+            int x1 = Math.max(a.get(0).getAsInt(), b.get(0).getAsInt());
+            int y1 = Math.max(a.get(1).getAsInt(), b.get(1).getAsInt());
+            int z1 = Math.max(a.get(2).getAsInt(), b.get(2).getAsInt());
+            IBlockState st = resolveState(op.get("block").getAsString(), facing);
+            IBlockState air = Blocks.AIR.getDefaultState();
+            boolean hollow = op.has("hollow") && op.get("hollow").getAsBoolean();
+            boolean wallsOnly = op.has("walls_only") && op.get("walls_only").getAsBoolean();
+            for (int x = x0; x <= x1; x++) {
+                for (int y = y0; y <= y1; y++) {
+                    for (int z = z0; z <= z1; z++) {
+                        if (wallsOnly) {
+                            if (x == x0 || x == x1 || z == z0 || z == z1) put(g, x, y, z, st);
+                        } else if (hollow) {
+                            if (x == x0 || x == x1 || y == y0 || y == y1 || z == z0 || z == z1) {
+                                put(g, x, y, z, st);
+                            } else {
+                                put(g, x, y, z, air);
+                            }
+                        } else {
+                            put(g, x, y, z, st);
+                        }
+                    }
+                }
+            }
+        } else if ("cylinder".equals(kind)) {
+            double cx = op.get("cx").getAsDouble();
+            double cz = op.get("cz").getAsDouble();
+            double r = op.get("r").getAsDouble();
+            int y0 = op.get("y0").getAsInt();
+            int y1 = op.get("y1").getAsInt();
+            IBlockState st = resolveState(op.get("block").getAsString(), facing);
+            boolean hollow = op.has("hollow") && op.get("hollow").getAsBoolean();
+            double rIn = Math.max(0.0, r - 1.15);
+            int ix0 = Math.max(0, (int) Math.floor(cx - r - 1));
+            int ix1 = Math.min(sx - 1, (int) Math.ceil(cx + r + 1));
+            int iz0 = Math.max(0, (int) Math.floor(cz - r - 1));
+            int iz1 = Math.min(sz - 1, (int) Math.ceil(cz + r + 1));
+            for (int x = ix0; x <= ix1; x++) {
+                for (int z = iz0; z <= iz1; z++) {
+                    double dist = Math.hypot((x + 0.5) - cx, (z + 0.5) - cz);
+                    if (dist <= r && (!hollow || dist >= rIn)) {
+                        for (int y = y0; y <= y1; y++) put(g, x, y, z, st);
+                    }
+                }
+            }
+        } else if ("dome".equals(kind)) {
+            double cx = op.get("cx").getAsDouble();
+            double cz = op.get("cz").getAsDouble();
+            int y0 = op.get("y0").getAsInt();
+            double rx = Math.max(1.0, op.get("rx").getAsDouble());
+            double ry = Math.max(1.0, op.get("ry").getAsDouble());
+            double rz = Math.max(1.0, op.get("rz").getAsDouble());
+            IBlockState st = resolveState(op.get("block").getAsString(), facing);
+            IBlockState air = Blocks.AIR.getDefaultState();
+            boolean shell = !op.has("shell") || op.get("shell").getAsBoolean();
+            boolean carve = !op.has("carve_interior") || op.get("carve_interior").getAsBoolean();
+            int ix0 = Math.max(0, (int) Math.floor(cx - rx - 1));
+            int ix1 = Math.min(sx - 1, (int) Math.ceil(cx + rx + 1));
+            int iy0 = Math.max(0, y0);
+            int iy1 = Math.min(sy - 1, (int) Math.ceil(y0 + ry));
+            int iz0 = Math.max(0, (int) Math.floor(cz - rz - 1));
+            int iz1 = Math.min(sz - 1, (int) Math.ceil(cz + rz + 1));
+            for (int x = ix0; x <= ix1; x++) {
+                for (int y = iy0; y <= iy1; y++) {
+                    for (int z = iz0; z <= iz1; z++) {
+                        double nx = ((x + 0.5) - cx) / rx;
+                        double ny = ((y + 0.5) - y0) / ry;
+                        double nz = ((z + 0.5) - cz) / rz;
+                        double d2 = nx * nx + ny * ny + nz * nz;
+                        if (d2 <= 1.0) {
+                            if (!shell || d2 >= 0.68) {
+                                put(g, x, y, z, st);
+                            } else if (carve) {
+                                put(g, x, y, z, air);
+                            }
+                        }
+                    }
+                }
+            }
+        } else if ("vault".equals(kind)) {
+            JsonArray a = op.getAsJsonArray("from");
+            JsonArray b = op.getAsJsonArray("to");
+            int x0 = Math.min(a.get(0).getAsInt(), b.get(0).getAsInt());
+            int y0 = Math.min(a.get(1).getAsInt(), b.get(1).getAsInt());
+            int z0 = Math.min(a.get(2).getAsInt(), b.get(2).getAsInt());
+            int x1 = Math.max(a.get(0).getAsInt(), b.get(0).getAsInt());
+            int y1 = Math.max(a.get(1).getAsInt(), b.get(1).getAsInt());
+            int z1 = Math.max(a.get(2).getAsInt(), b.get(2).getAsInt());
+            String axis = op.has("axis") ? op.get("axis").getAsString().toUpperCase(Locale.ROOT) : "Z";
+            IBlockState st = resolveState(op.get("block").getAsString(), facing);
+            IBlockState air = Blocks.AIR.getDefaultState();
+            boolean carve = !op.has("carve_interior") || op.get("carve_interior").getAsBoolean();
+            double ry = Math.max(1.0, (double) (y1 - y0));
+            if ("Z".equals(axis)) {
+                double c = 0.5 * (x0 + x1 + 1);
+                double rh = Math.max(1.0, 0.5 * (x1 - x0 + 1));
+                for (int z = z0; z <= z1; z++) {
+                    for (int x = x0; x <= x1; x++) {
+                        for (int y = y0; y <= y1; y++) {
+                            double u = ((x + 0.5) - c) / rh;
+                            double v = ((y + 0.5) - y0) / ry;
+                            double d2 = u * u + v * v;
+                            if (d2 <= 1.0) {
+                                if (d2 >= 0.68 || y == y1) put(g, x, y, z, st);
+                                else if (carve) put(g, x, y, z, air);
+                            }
+                        }
+                    }
+                }
+            } else {
+                double c = 0.5 * (z0 + z1 + 1);
+                double rh = Math.max(1.0, 0.5 * (z1 - z0 + 1));
+                for (int x = x0; x <= x1; x++) {
+                    for (int z = z0; z <= z1; z++) {
+                        for (int y = y0; y <= y1; y++) {
+                            double u = ((z + 0.5) - c) / rh;
+                            double v = ((y + 0.5) - y0) / ry;
+                            double d2 = u * u + v * v;
+                            if (d2 <= 1.0) {
+                                if (d2 >= 0.68 || y == y1) put(g, x, y, z, st);
+                                else if (carve) put(g, x, y, z, air);
+                            }
+                        }
+                    }
+                }
+            }
+        } else if ("arch".equals(kind)) {
+            EnumFacing face = parseFacing(op.get("face").getAsString(), EnumFacing.NORTH);
+            JsonArray cell = op.has("cell") ? op.getAsJsonArray("cell") : null;
+            int cx = cell != null ? cell.get(0).getAsInt() : 0;
+            int cy = cell != null ? cell.get(1).getAsInt() : 0;
+            int cz = cell != null ? cell.get(2).getAsInt() : 0;
+            int y0 = op.has("y0") ? op.get("y0").getAsInt() : (cy * CELL_H + 1);
+            int width = op.has("width") ? op.get("width").getAsInt() : 6;
+            int height = op.has("height") ? op.get("height").getAsInt() : 5;
+            boolean water = !op.has("water") || op.get("water").getAsBoolean();
+            int half = width / 2;
+            IBlockState white = ModBlocks.POOL_TILE_WHITE.getDefaultState();
+            IBlockState wat = Blocks.WATER.getDefaultState();
+            IBlockState air = Blocks.AIR.getDefaultState();
+            if (face == EnumFacing.NORTH || face == EnumFacing.SOUTH) {
+                int z = op.has("wall_pos") ? op.get("wall_pos").getAsInt() : (face == EnumFacing.NORTH ? 0 : sz - 1);
+                int mid = op.has("center") ? op.get("center").getAsInt() : (cx * CELL_W + 8);
+                int x0 = mid - half;
+                int x1 = x0 + width - 1;
+                for (int x = x0; x <= x1; x++) {
+                    put(g, x, y0 - 1, z, white);
+                    boolean edge = (x == x0 || x == x1);
+                    put(g, x, y0, z, (edge || !water) ? white : wat);
+                    int topH = edge ? height - 1 : height;
+                    for (int y = y0 + 1; y <= y0 + topH; y++) put(g, x, y, z, air);
+                }
+            } else {
+                int x = op.has("wall_pos") ? op.get("wall_pos").getAsInt() : (face == EnumFacing.WEST ? 0 : sx - 1);
+                int mid = op.has("center") ? op.get("center").getAsInt() : (cz * CELL_D + 8);
+                int z0 = mid - half;
+                int z1 = z0 + width - 1;
+                for (int z = z0; z <= z1; z++) {
+                    put(g, x, y0 - 1, z, white);
+                    boolean edge = (z == z0 || z == z1);
+                    put(g, x, y0, z, (edge || !water) ? white : wat);
+                    int topH = edge ? height - 1 : height;
+                    for (int y = y0 + 1; y <= y0 + topH; y++) put(g, x, y, z, air);
+                }
+            }
+        } else if ("stairs".equals(kind)) {
+            JsonArray from = op.getAsJsonArray("from");
+            int fx = from.get(0).getAsInt();
+            int fy = from.get(1).getAsInt();
+            int fz = from.get(2).getAsInt();
+            EnumFacing dir = parseFacing(op.get("dir").getAsString(), EnumFacing.EAST);
+            int steps = op.get("steps").getAsInt();
+            int width = op.has("width") ? op.get("width").getAsInt() : 3;
+            IBlockState st = resolveState(op.get("block").getAsString(), facing);
+            IBlockState air = Blocks.AIR.getDefaultState();
+            int clearH = op.has("clear_h") ? op.get("clear_h").getAsInt() : 5;
+            boolean solidUnder = !op.has("solid_under") || op.get("solid_under").getAsBoolean();
+            int dx = dir.getXOffset();
+            int dz = dir.getZOffset();
+            int px = dx != 0 ? 0 : 1;
+            int pz = dx != 0 ? 1 : 0;
+            for (int i = 0; i < steps; i++) {
+                int tx = fx + dx * i;
+                int ty = fy + i;
+                int tz = fz + dz * i;
+                for (int w = 0; w < width; w++) {
+                    int wx = tx + px * w;
+                    int wz = tz + pz * w;
+                    if (solidUnder) {
+                        for (int yy = fy; yy <= ty; yy++) put(g, wx, yy, wz, st);
+                    } else {
+                        put(g, wx, ty, wz, st);
+                    }
+                    for (int yy = ty + 1; yy <= ty + clearH; yy++) put(g, wx, yy, wz, air);
+                }
+            }
+        } else if ("column".equals(kind)) {
+            int x = op.get("x").getAsInt();
+            int z = op.get("z").getAsInt();
+            int y0 = op.get("y0").getAsInt();
+            int y1 = op.get("y1").getAsInt();
+            IBlockState st = resolveState(op.get("block").getAsString(), facing);
+            for (int y = y0; y <= y1; y++) put(g, x, y, z, st);
+        } else if ("line".equals(kind)) {
+            JsonArray a = op.getAsJsonArray("from");
+            JsonArray b = op.getAsJsonArray("to");
+            int x0 = a.get(0).getAsInt(), y0 = a.get(1).getAsInt(), z0 = a.get(2).getAsInt();
+            int x1 = b.get(0).getAsInt(), y1 = b.get(1).getAsInt(), z1 = b.get(2).getAsInt();
+            IBlockState st = resolveState(op.get("block").getAsString(), facing);
+            int n = Math.max(1, Math.max(Math.abs(x1 - x0), Math.max(Math.abs(y1 - y0), Math.abs(z1 - z0))));
+            for (int i = 0; i <= n; i++) {
+                int x = (int) Math.round(x0 + (x1 - x0) * (double) i / n);
+                int y = (int) Math.round(y0 + (y1 - y0) * (double) i / n);
+                int z = (int) Math.round(z0 + (z1 - z0) * (double) i / n);
+                put(g, x, y, z, st);
+            }
+        } else if ("set".equals(kind)) {
+            JsonArray pos = op.getAsJsonArray("pos");
+            put(g, pos.get(0).getAsInt(), pos.get(1).getAsInt(), pos.get(2).getAsInt(),
+                    resolveState(op.get("block").getAsString(), facing));
+        }
+    }
+
+    private void put(IBlockState[][][] g, int x, int y, int z, IBlockState state) {
+        if (x >= 0 && x < sx && y >= 0 && y < sy && z >= 0 && z < sz) {
+            g[x][y][z] = state;
+        }
+    }
+
+    private IBlockState resolveState(String token, EnumFacing facing) {
+        String name = palette.containsKey(token) ? palette.get(token) : token;
+        if ("air".equals(name)) return Blocks.AIR.getDefaultState();
+        if ("water".equals(name)) return Blocks.WATER.getDefaultState();
+        Block b = resolveBlockByName(name);
+        if (b == null) return Blocks.AIR.getDefaultState();
+        if (facing != null && b instanceof BlockDirectionalShaped) {
+            return BlockDirectionalShaped.withFacing(b, facing);
+        }
+        if (facing != null && b instanceof BlockPoolLadder) {
+            return BlockPoolLadder.withState(b, facing, false);
+        }
+        return b.getDefaultState();
+    }
+
+    private static Block resolveBlockByName(String name) {
+        switch (name) {
+            case "pool_tile_white":  return ModBlocks.POOL_TILE_WHITE;
+            case "pool_tile_cyan":   return ModBlocks.POOL_TILE_CYAN;
+            case "pool_tile_mosaic": return ModBlocks.POOL_TILE_MOSAIC;
+            case "pool_tile_deep":   return ModBlocks.POOL_TILE_DEEP;
+            case "dark_pool_tile":   return ModBlocks.DARK_POOL_TILE;
+            case "tile_pillar":      return ModBlocks.TILE_PILLAR;
+            case "skylight_glass":   return ModBlocks.SKYLIGHT_GLASS;
+            case "pool_drain":       return ModBlocks.POOL_DRAIN;
+            case "pool_ladder":      return ModBlocks.POOL_LADDER;
+            case "pool_lounger":     return ModBlocks.POOL_LOUNGER;
+            case "diving_board":     return ModBlocks.DIVING_BOARD;
+            case "pool_buoy_ring":   return ModBlocks.POOL_BUOY_RING;
+            case "pool_lane_rope":   return ModBlocks.POOL_LANE_ROPE;
+            case "pool_shower":      return ModBlocks.POOL_SHOWER;
+            case "pool_handrail":    return ModBlocks.POOL_HANDRAIL;
+            case "pool_step_bench":  return ModBlocks.POOL_STEP_BENCH;
+            case "pool_umbrella":    return ModBlocks.POOL_UMBRELLA;
+            case "supply_crate":     return ModBlocks.SUPPLY_CRATE;
+            case "threshold_door":   return ModBlocks.THRESHOLD_DOOR;
+            default:                 return ModBlocks.POOL_TILE_WHITE;
+        }
+    }
+
+    private static EnumFacing parseFacing(String s, EnumFacing fallback) {
+        if (s == null) return fallback;
+        switch (s.toUpperCase(Locale.ROOT)) {
+            case "NORTH": return EnumFacing.NORTH;
+            case "SOUTH": return EnumFacing.SOUTH;
+            case "WEST":  return EnumFacing.WEST;
+            case "EAST":  return EnumFacing.EAST;
+            case "UP":    return EnumFacing.UP;
+            case "DOWN":  return EnumFacing.DOWN;
+            default:      return fallback;
+        }
+    }
+}

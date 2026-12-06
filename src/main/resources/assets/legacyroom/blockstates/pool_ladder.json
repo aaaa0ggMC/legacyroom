@@ -1,7 +1,49 @@
 {
   "variants": {
-    "normal": {
+    "facing=north,water=dry": {
       "model": "legacyroom:pool_ladder"
+    },
+    "facing=north,water=surface": {
+      "model": "legacyroom:pool_ladder_water_surface"
+    },
+    "facing=north,water=submerged": {
+      "model": "legacyroom:pool_ladder_water_submerged"
+    },
+    "facing=east,water=dry": {
+      "model": "legacyroom:pool_ladder",
+      "y": 90
+    },
+    "facing=east,water=surface": {
+      "model": "legacyroom:pool_ladder_water_surface",
+      "y": 90
+    },
+    "facing=east,water=submerged": {
+      "model": "legacyroom:pool_ladder_water_submerged",
+      "y": 90
+    },
+    "facing=south,water=dry": {
+      "model": "legacyroom:pool_ladder",
+      "y": 180
+    },
+    "facing=south,water=surface": {
+      "model": "legacyroom:pool_ladder_water_surface",
+      "y": 180
+    },
+    "facing=south,water=submerged": {
+      "model": "legacyroom:pool_ladder_water_submerged",
+      "y": 180
+    },
+    "facing=west,water=dry": {
+      "model": "legacyroom:pool_ladder",
+      "y": 270
+    },
+    "facing=west,water=surface": {
+      "model": "legacyroom:pool_ladder_water_surface",
+      "y": 270
+    },
+    "facing=west,water=submerged": {
+      "model": "legacyroom:pool_ladder_water_submerged",
+      "y": 270
     }
   }
 }

@@ -1,7 +1,22 @@
 {
   "variants": {
-    "normal": {
-      "model": "legacyroom:pool_tile_deep"
-    }
+    "normal": [
+      {
+        "model": "legacyroom:pool_tile_deep",
+        "weight": 5
+      },
+      {
+        "model": "legacyroom:pool_tile_deep_v1",
+        "weight": 3
+      },
+      {
+        "model": "legacyroom:pool_tile_deep_v2",
+        "weight": 3
+      },
+      {
+        "model": "legacyroom:pool_tile_deep_v3",
+        "weight": 2
+      }
+    ]
   }
 }

@@ -1,0 +1,88 @@
+{
+  "id": "rooftop_twin_lanes_1x2",
+  "category": "rooftop",
+  "grid_units": [1, 1, 2],
+  "size": [16, 10, 32],
+  "weight": 12,
+  "min_story": 4,
+  "max_story": 5,
+  "open_sky": true,
+  "palette": {
+    "W": "pool_tile_white",
+    "C": "pool_tile_cyan",
+    "D": "pool_tile_deep",
+    "K": "dark_pool_tile",
+    "P": "tile_pillar",
+    "R": "pool_drain",
+    "L": "pool_ladder",
+    "~": "water",
+    ".": "air"
+  },
+  "connectors": [
+    {
+      "face": "WEST", "cell": [0, 0, 0], "pos": [0, 1, 4], "width": 4, "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": { "mode": "FLUSH_OR_BRIDGE", "water_level": -1, "walkway_y": 1, "clear_depth": 2 }
+    },
+    {
+      "face": "EAST", "cell": [0, 0, 1], "pos": [15, 1, 27], "width": 4, "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": { "mode": "FLUSH_OR_BRIDGE", "water_level": -1, "walkway_y": 1, "clear_depth": 2 }
+    },
+    {
+      "face": "NORTH", "cell": [0, 0, 0], "pos": [3, 1, 0], "width": 4, "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": { "mode": "FLUSH_OR_BRIDGE", "water_level": -1, "walkway_y": 1, "clear_depth": 2 }
+    },
+    {
+      "face": "SOUTH", "cell": [0, 0, 1], "pos": [12, 1, 31], "width": 4, "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": { "mode": "FLUSH_OR_BRIDGE", "water_level": -1, "walkway_y": 1, "clear_depth": 2 }
+    }
+  ],
+  "ops": [
+    { "op": "fill", "from": [0, 0, 0], "to": [15, 0, 31], "block": "W" },
+    { "op": "fill", "from": [0, 1, 0], "to": [15, 1, 31], "block": "W" },
+
+    { "op": "fill", "from": [3, 0, 5], "to": [12, 0, 26], "block": "C" },
+    { "op": "fill", "from": [3, 1, 5], "to": [12, 1, 26], "block": "~" },
+    { "op": "fill", "from": [4, 0, 6], "to": [6, 0, 25], "block": "D" },
+    { "op": "fill", "from": [9, 0, 6], "to": [11, 0, 25], "block": "K" },
+    { "op": "line", "from": [3, 2, 8], "to": [12, 2, 8], "block": "pool_lane_rope", "facing": "EAST" },
+    { "op": "line", "from": [3, 2, 16], "to": [12, 2, 16], "block": "pool_lane_rope", "facing": "EAST" },
+    { "op": "line", "from": [3, 2, 23], "to": [12, 2, 23], "block": "pool_lane_rope", "facing": "EAST" },
+    { "op": "set", "pos": [5, 0, 14], "block": "R" },
+    { "op": "set", "pos": [10, 0, 18], "block": "R" },
+
+    { "op": "set", "pos": [5, 2, 4], "block": "diving_board", "facing": "SOUTH" },
+    { "op": "set", "pos": [10, 2, 4], "block": "diving_board", "facing": "SOUTH" },
+    { "op": "set", "pos": [5, 2, 27], "block": "diving_board", "facing": "NORTH" },
+    { "op": "set", "pos": [10, 2, 27], "block": "diving_board", "facing": "NORTH" },
+    { "op": "column", "x": 3, "z": 10, "y0": 1, "y1": 2, "block": "L" },
+    { "op": "column", "x": 12, "z": 20, "y0": 1, "y1": 2, "block": "L" },
+    { "op": "set", "pos": [2, 2, 8], "block": "pool_handrail", "facing": "EAST" },
+    { "op": "set", "pos": [13, 2, 22], "block": "pool_handrail", "facing": "WEST" },
+
+    { "op": "column", "x": 1, "z": 2, "y0": 2, "y1": 4, "block": "P" },
+    { "op": "column", "x": 14, "z": 2, "y0": 2, "y1": 4, "block": "P" },
+    { "op": "line", "from": [1, 5, 2], "to": [14, 5, 2], "block": "P" },
+    { "op": "set", "pos": [2, 2, 1], "block": "pool_shower", "facing": "SOUTH" },
+    { "op": "set", "pos": [13, 2, 1], "block": "pool_shower", "facing": "SOUTH" },
+    { "op": "set", "pos": [2, 2, 30], "block": "pool_shower", "facing": "NORTH" },
+    { "op": "set", "pos": [13, 2, 30], "block": "pool_shower", "facing": "NORTH" },
+    { "op": "set", "pos": [1, 2, 16], "block": "pool_buoy_ring", "facing": "EAST" }
+  ],
+  "poi_slots": [
+    { "pos": [1, 2, 6], "chance": 0.75, "facing": "EAST", "pool": ["pool_step_bench", "pool_lounger"] },
+    { "pos": [14, 2, 8], "chance": 0.75, "facing": "WEST", "pool": ["pool_lounger", "pool_umbrella"] },
+    { "pos": [1, 2, 24], "chance": 0.75, "facing": "EAST", "pool": ["pool_step_bench", "pool_lounger"] },
+    { "pos": [14, 2, 26], "chance": 0.75, "facing": "WEST", "pool": ["pool_lounger", "pool_umbrella"] },
+    { "pos": [7, 2, 1], "chance": 0.70, "facing": "SOUTH", "pool": ["pool_step_bench", "supply_crate"] },
+    { "pos": [8, 2, 30], "chance": 0.70, "facing": "NORTH", "pool": ["pool_step_bench", "pool_lounger"] }
+  ],
+  "random_blocks": [
+    { "region": [[4, 0, 6], [6, 0, 25]], "chance": 0.08, "only_if": "D", "choices": ["K"] },
+    { "pos": [5, 0, 14], "chance": 0.70, "choices": ["R"] },
+    { "pos": [10, 0, 18], "chance": 0.70, "choices": ["R"] }
+  ]
+}
