@@ -4,7 +4,7 @@ import com.aaaa0ggmc.legacyroom.LegacyRoomConfig;
 import javax.annotation.Nullable;
 
 public enum LevelId {
-    LEVEL_0("level_0", "level_0_lobby", 65, false, 0.78f, 0.74f, 0.39f, 0.042f, 0.12f),
+    LEVEL_0("level_0", "level_0_lobby", 65, false, 0.78f, 0.74f, 0.39f, 0.042f, 0.26f),
     LEVEL_1("level_1", "level_1_habitable", 65, false, 0.42f, 0.45f, 0.49f, 0.036f, 0.08f),
     LEVEL_2("level_2", "level_2_pipes", 65, false, 0.23f, 0.11f, 0.09f, 0.068f, 0.04f),
     LEVEL_37("level_37", "level_37_poolrooms", 66, true, 0.65f, 0.87f, 0.88f, 0.024f, 0.20f),

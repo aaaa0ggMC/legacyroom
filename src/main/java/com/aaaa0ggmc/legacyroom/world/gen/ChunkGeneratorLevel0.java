@@ -16,9 +16,9 @@ import java.util.Random;
  */
 public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
 
-    private static final int BASE_Y = 34;
+    private static final int BASE_Y = 14;
     private static final int STORY_H = 10;
-    private static final int STORIES = 7; // Y=34..103; story 3 => floorY=64 (balanced 3D stack)
+    private static final int STORIES = 22; // Y=14..233; story 5 => floorY=64 (full-height 3D stack)
 
     public ChunkGeneratorLevel0(World world) {
         super(world, 0x10BB00L);
@@ -60,7 +60,7 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
             int floorY = BASE_Y + story * STORY_H;
             long storySeed = seed ^ (story * 0x9E3779B97F4A7C15L);
             int zone = macroZone(seed ^ ((story / 2) * 0x517CC1B7L), wx0 + 8, wz0 + 8, 80, 5);
-            if (story == 3 && chunkX == 0 && chunkZ == 0) {
+            if (story == 5 && chunkX == 0 && chunkZ == 0) {
                 zone = 0; // Keep initial spawn clean classic lobby
             }
             boolean redRoom = (zone == 4);
@@ -81,17 +81,37 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
             }
 
             // Ceiling + dark crawlspace above (floorY+7 .. floorY+9) left naturally air
+            // Irregular organic 1x2 / 2x1 fluorescent panels per chunk/story instead of a rigid dot grid
+            long lightPattern = hash2d(storySeed ^ 0xF109L, chunkX, chunkZ);
+            int offX = (int) Math.floorMod(lightPattern, 3L);
+            int offZ = (int) Math.floorMod(lightPattern >>> 4, 3L);
+            boolean horizPanel = ((lightPattern >>> 8) & 1L) == 0L;
+            boolean darkPocket = ((lightPattern >>> 12) & 7L) == 0L;
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
-                    boolean gridLight = (lx == 4 || lx == 12) && (lz == 4 || lz == 12);
-                    if (gridLight) {
-                        long lh = hash2d(storySeed ^ 0xF100L, wx0 + lx, wz0 + lz);
-                        if (compressed) {
+                    int mx = Math.floorMod(lx + offX, 5);
+                    int mz = Math.floorMod(lz + offZ, 5);
+                    boolean panel = horizPanel
+                            ? ((mx == 1 || mx == 2) && mz == 2)
+                            : (mx == 2 && (mz == 1 || mz == 2));
+                    if (panel) {
+                        int cellX = (wx0 + lx + offX) / 5;
+                        int cellZ = (wz0 + lz + offZ) / 5;
+                        long lh = hash2d(storySeed ^ 0xF100L, cellX, cellZ);
+                        if (compressed || darkPocket) {
                             set(primer, lx, ceilY, lz, ((lh & 7L) == 0L) ? lightOn : lightOff);
                         } else if (redRoom) {
                             set(primer, lx, ceilY, lz, ((lh & 3L) == 0L) ? lightOn : tile);
                         } else {
-                            set(primer, lx, ceilY, lz, ((lh & 15L) == 0L) ? lightOff : lightOn);
+                            // ~18% dead/missing panels for authentic uneven backrooms lighting
+                            long roll = lh & 15L;
+                            if (roll == 0L) {
+                                set(primer, lx, ceilY, lz, tile);
+                            } else if (roll <= 2L) {
+                                set(primer, lx, ceilY, lz, lightOff);
+                            } else {
+                                set(primer, lx, ceilY, lz, lightOn);
+                            }
                         }
                     } else {
                         long ch = hash2d(storySeed ^ 0xCE11L, wx0 + lx, wz0 + lz);
@@ -149,15 +169,15 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
             }
         }
 
-        // Kane Pixels "Pitfalls" landmark: cuts across stories 1..3 (20-block drop into fake house!)
+        // Kane Pixels "Pitfalls" landmark: cuts across stories 3..5 (20-block drop into fake house!)
         if (pitfallsChunk && !(chunkX == 0 && chunkZ == 0)) {
-            carvePitfallsLandmark(primer, BASE_Y + 3 * STORY_H, BASE_Y + 1 * STORY_H,
+            carvePitfallsLandmark(primer, BASE_Y + 5 * STORY_H, BASE_Y + 3 * STORY_H,
                     carpet, yellow, baseTrim, tile, planks, brick, crate, ladder);
         }
 
         // Guarantee safe spawn pocket at Y=64 in chunk (0,0)
         if (chunkX == 0 && chunkZ == 0) {
-            int spawnFloor = BASE_Y + 3 * STORY_H; // 64
+            int spawnFloor = BASE_Y + 5 * STORY_H; // 64
             fillBox(primer, 5, spawnFloor, 5, 11, spawnFloor, 11, carpet);
             fillBox(primer, 5, spawnFloor + 1, 5, 11, spawnFloor + 5, 11, AIR);
         }

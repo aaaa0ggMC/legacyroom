@@ -15,9 +15,9 @@ import java.util.Random;
  */
 public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
 
-    private static final int BASE_Y = 34;
+    private static final int BASE_Y = 14;
     private static final int STORY_H = 10;
-    private static final int STORIES = 6; // Y=34..93; story 3 => floorY=64
+    private static final int STORIES = 17; // Y=14..183; story 5 => floorY=64
 
     public ChunkGeneratorLevel2(World world) {
         super(world, 0x271E2L);
@@ -74,8 +74,8 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
             } else {
                 // Tight 3-wide intersecting maintenance corridors
                 long ch = hash2d(storySeed ^ 0x222L, chunkX, chunkZ);
-                boolean ns = ((ch & 3L) != 0L) || (story == 3 && chunkX == 0 && chunkZ == 0);
-                boolean ew = ((ch & 12L) != 0L) || (story == 3 && chunkX == 0 && chunkZ == 0);
+                boolean ns = ((ch & 3L) != 0L) || (story == 5 && chunkX == 0 && chunkZ == 0);
+                boolean ew = ((ch & 12L) != 0L) || (story == 5 && chunkX == 0 && chunkZ == 0);
                 if (!ns && !ew) {
                     ns = true;
                 }
@@ -115,9 +115,9 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
             buildFullHeightSteamShaft(primer, grate, pipe, valve, hazard, lamp, crate, ladder, concrete);
         }
 
-        // Safe spawn pocket on story 3 (Y=64) in chunk (0,0)
+        // Safe spawn pocket on story 5 (Y=64) in chunk (0,0)
         if (chunkX == 0 && chunkZ == 0) {
-            int spawnY = BASE_Y + 3 * STORY_H; // 64
+            int spawnY = BASE_Y + 5 * STORY_H; // 64
             fillBox(primer, 6, spawnY, 6, 10, spawnY, 10, grate);
             fillBox(primer, 6, spawnY + 1, 6, 10, spawnY + 4, 10, AIR);
         }
@@ -188,7 +188,7 @@ public class ChunkGeneratorLevel2 extends ChunkGeneratorBackroomsBase {
             fillBox(primer, 7, y + 1, 0, 9, y + 3, 3, AIR);
             fillBox(primer, 7, y + 1, 12, 9, y + 3, 15, AIR);
             set(primer, 3, y + 4, 3, lamp);
-            if (story == 3) {
+            if (story == 5) {
                 // Cool maintenance refuge shelf on main story
                 set(primer, 11, y + 1, 4, crate);
                 set(primer, 12, y + 3, 7, hazard);

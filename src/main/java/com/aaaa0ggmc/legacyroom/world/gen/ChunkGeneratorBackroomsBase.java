@@ -77,11 +77,7 @@ public abstract class ChunkGeneratorBackroomsBase implements IChunkGenerator {
         for (int i = 0; i < biomes.length; i++) {
             biomes[i] = id;
         }
-        if (level.hasSky()) {
-            chunk.generateSkylightMap();
-        } else {
-            chunk.resetRelightChecks();
-        }
+        chunk.generateSkylightMap();
         com.aaaa0ggmc.legacyroom.core.ProfilerBridge.end("legacyroom:chunkgen_" + level.getKey(), t0);
         return chunk;
     }
