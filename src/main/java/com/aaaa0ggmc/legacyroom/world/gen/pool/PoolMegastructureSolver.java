@@ -5,6 +5,7 @@ import net.minecraft.util.EnumFacing;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -172,8 +173,9 @@ public final class PoolMegastructureSolver {
                     double jz = 1.6 + (Math.floorMod(ih >>> 12, 1000L) / 1000.0) * 4.8;
                     cx = ix * (double) ISLAND_CELL + jx;
                     cz = iz * (double) ISLAND_CELL + jz;
-                    // Radius 2.85 .. 3.75 chunks => ~22..38 chunks (~80x80 to 110x110 blocks) per floating island!
-                    radius = 2.85 + (Math.floorMod(ih >>> 24, 1000L) / 1000.0) * 0.90;
+                    // Radius 3.2 .. 4.1 chunks => ~30..48 chunks (~95x95 to 130x130 blocks) per floating island,
+                    // tuned so a representative 16x16-chunk survey reads ~30-42% open-sky void channels.
+                    radius = 3.2 + (Math.floorMod(ih >>> 24, 1000L) / 1000.0) * 0.90;
                 }
 
                 double dist = Math.hypot(worldCx - cx, worldCz - cz);
@@ -333,10 +335,12 @@ public final class PoolMegastructureSolver {
                 for (int sy = 0; sy < maxTopInRegion; sy++) {
                     long sth = BackroomsNoiseField.hash3(rseed ^ 0x57A1FL, sy, rx, rz);
                     for (int tries = 0; tries < 24; tries++) {
-                        PoolPattern pat = pickWeighted(stairPool, sth ^ (tries * 97L), 2, 2, 2, sy);
+                        // Position first, then diversity-aware pick so demotion sees the real candidate footprint.
+                        int gx = (int) Math.floorMod(sth >>> (tries % 16), 4L);
+                        int gz = (int) Math.floorMod(sth >>> ((tries + 5) % 16), 4L);
+                        PoolPattern pat = pickDiverse(stairPool, sth ^ (tries * 97L), 2, 2, 2, sy,
+                                owner, placements, gx, sy, gz);
                         if (pat == null) break;
-                        int gx = (int) Math.floorMod(sth >>> (tries % 16), (long) (5 - pat.gx));
-                        int gz = (int) Math.floorMod(sth >>> ((tries + 5) % 16), (long) (5 - pat.gz));
                         if (spawnRegion && gx == 0 && gz == 0 && sy + pat.gy > topStory[0][0]) {
                             continue;
                         }
@@ -348,7 +352,9 @@ public final class PoolMegastructureSolver {
                 }
             }
 
-            // 2. Greedy Big-First 3D Multi-Cell & Double-Height Indoor Packing inside each island
+            // 2. Greedy Big-First 3D Multi-Cell & Double-Height Indoor Packing inside each island.
+            //    Anti-monotony: a blueprint already touching this footprint is strongly demoted so
+            //    adjacent rooms read as varied architecture instead of repeated clones.
             int[][] multiSizes = {
                     {2, 2, 2}, {2, 2, 1}, {1, 2, 2}, {2, 1, 2}, {1, 2, 1}, {2, 1, 1}, {1, 1, 2}
             };
@@ -362,7 +368,12 @@ public final class PoolMegastructureSolver {
                             long ph = BackroomsNoiseField.hash3(rseed ^ (dim[0] * 131L + dim[1] * 17L + dim[2] * 7L), gx, gy, gz);
                             if ((ph & 3L) != 0L && (dim[0] * dim[1] * dim[2] >= 4)) continue;
                             if ((ph & 1L) != 0L && (dim[0] * dim[1] * dim[2] == 2)) continue;
-                            PoolPattern pat = pickWeighted(matching, ph >>> 4, dim[0], dim[1], dim[2], gy);
+                            PoolPattern pat = null;
+                            for (int tries = 0; tries < 4; tries++) {
+                                pat = pickDiverse(matching, (ph >>> 4) ^ (tries * 0x9E3779B9L), dim[0], dim[1], dim[2], gy,
+                                        owner, placements, gx, gy, gz, true);
+                                if (pat == null || canPlaceIndoor(occ, bottomStory, topStory, gx, gy, gz, pat)) break;
+                            }
                             if (pat != null && canPlaceIndoor(occ, bottomStory, topStory, gx, gy, gz, pat)) {
                                 place(placements, occ, roof, owner, pat, gx, gy, gz, ph, false);
                             }
@@ -386,7 +397,7 @@ public final class PoolMegastructureSolver {
                             pat = pickWeighted(courtPool, ph >>> 5, 1, 1, 1, gy);
                         }
                         if (pat == null) {
-                            pat = pickWeighted(indoor1x1, ph >>> 4, 1, 1, 1, gy);
+                            pat = pickDiverse(indoor1x1, ph >>> 4, 1, 1, 1, gy, owner, placements, gx, gy, gz);
                         }
                         if (pat != null) {
                             place(placements, occ, roof, owner, pat, gx, gy, gz, ph, false);
@@ -395,7 +406,8 @@ public final class PoolMegastructureSolver {
                 }
             }
 
-            // 4. Crown every island column's exact topStory with sunlit open-sky rooftop terraces
+            // 4. Crown every island column's exact topStory with sunlit open-sky rooftop terraces.
+            //    Anti-monotony demotes a terrace blueprint already abutting this footprint.
             if (!roofPool.isEmpty()) {
                 int[][] roofDims = {{2, 1, 2}, {2, 1, 1}, {1, 1, 2}, {1, 1, 1}};
                 for (int[] dim : roofDims) {
@@ -407,7 +419,12 @@ public final class PoolMegastructureSolver {
                             if (ts < 0) continue;
                             if (spawnRegion && gx == 0 && gz == 0 && (dim[0] > 1 || dim[2] > 1)) continue;
                             long ph = BackroomsNoiseField.hash3(rseed ^ 0x800FL, gx + dim[0] * 13, ts, gz + dim[2] * 29);
-                            PoolPattern pat = pickWeighted(matching, ph >>> 3, dim[0], dim[1], dim[2], ts);
+                            PoolPattern pat = null;
+                            for (int tries = 0; tries < 4; tries++) {
+                                pat = pickDiverse(matching, (ph >>> 3) ^ (tries * 0x9E3779B9L), dim[0], dim[1], dim[2], ts,
+                                        owner, placements, gx, ts, gz);
+                                if (pat == null || canPlaceRooftop(occ, topStory, gx, ts, gz, pat)) break;
+                            }
                             if (pat != null && canPlaceRooftop(occ, topStory, gx, ts, gz, pat)) {
                                 place(placements, occ, roof, owner, pat, gx, ts, gz, ph, true);
                             }
@@ -648,21 +665,26 @@ public final class PoolMegastructureSolver {
     }
 
     private static PoolPattern pickWeighted(List<PoolPattern> pool, long h, int maxGx, int maxGy, int maxGz, int story) {
+        return pickWeighted(pool, h, maxGx, maxGy, maxGz, story, null);
+    }
+
+    private static PoolPattern pickWeighted(List<PoolPattern> pool, long h, int maxGx, int maxGy, int maxGz, int story,
+                                            Map<String, Integer> demote) {
         int total = 0;
         for (PoolPattern p : pool) {
             if (p.gx <= maxGx && p.gy <= maxGy && p.gz <= maxGz && story >= p.minStory && story <= p.maxStory) {
-                total += p.weight;
+                total += effectiveWeight(p, demote);
             }
         }
         if (total <= 0) {
             for (PoolPattern p : pool) {
-                if (p.gx <= maxGx && p.gy <= maxGy && p.gz <= maxGz) total += p.weight;
+                if (p.gx <= maxGx && p.gy <= maxGy && p.gz <= maxGz) total += effectiveWeight(p, demote);
             }
             if (total <= 0) return null;
             int pick = (int) Math.floorMod(h, (long) total);
             for (PoolPattern p : pool) {
                 if (p.gx <= maxGx && p.gy <= maxGy && p.gz <= maxGz) {
-                    pick -= p.weight;
+                    pick -= effectiveWeight(p, demote);
                     if (pick < 0) return p;
                 }
             }
@@ -671,10 +693,79 @@ public final class PoolMegastructureSolver {
         int pick = (int) Math.floorMod(h, (long) total);
         for (PoolPattern p : pool) {
             if (p.gx <= maxGx && p.gy <= maxGy && p.gz <= maxGz && story >= p.minStory && story <= p.maxStory) {
-                pick -= p.weight;
+                pick -= effectiveWeight(p, demote);
                 if (pick < 0) return p;
             }
         }
         return null;
+    }
+
+    /** Weight after anti-monotony demotion: repeated neighbors drop to 1/16 per touch (floor of 1). */
+    private static int effectiveWeight(PoolPattern p, Map<String, Integer> demote) {
+        int w = Math.max(1, p.weight);
+        if (demote != null) {
+            Integer d = demote.get(p.id);
+            if (d != null && d > 0) {
+                w = Math.max(1, w >> (4 * Math.min(d, 3)));
+            }
+        }
+        return w;
+    }
+
+    /**
+     * Diversity-aware weighted pick: any blueprint already occupying a cell face-adjacent to this
+     * footprint is strongly demoted, so neighboring rooms/terraces read as varied architecture
+     * instead of repeated clones. Purely deterministic — the demotion map is derived only from
+     * placements already committed in this region.
+     */
+    private static PoolPattern pickDiverse(List<PoolPattern> pool, long h, int gx, int gy, int gz, int story,
+                                           int[][][] owner, List<PlacedPattern> placements, int px, int py, int pz) {
+        return pickDiverse(pool, h, gx, gy, gz, story, owner, placements, px, py, pz, false);
+    }
+
+    /**
+     * @param allowSkip when true and every candidate blueprint is already face-adjacent horizontally,
+     *                  return null instead of cloning — the dense 1x1 fill pass will cover the cells.
+     */
+    private static PoolPattern pickDiverse(List<PoolPattern> pool, long h, int gx, int gy, int gz, int story,
+                                           int[][][] owner, List<PlacedPattern> placements, int px, int py, int pz,
+                                           boolean allowSkip) {
+        Map<String, Integer> demote = new HashMap<>();
+        Map<String, Integer> horiz = new HashMap<>();
+        for (int x = px; x < px + gx; x++) {
+            for (int y = py; y < py + gy; y++) {
+                for (int z = pz; z < pz + gz; z++) {
+                    tallyNeighborId(demote, owner, placements, x - 1, y, z);
+                    tallyNeighborId(demote, owner, placements, x + 1, y, z);
+                    if (y > 0) tallyNeighborId(demote, owner, placements, x, y - 1, z);
+                    if (y + 1 < TOTAL_LAYERS) tallyNeighborId(demote, owner, placements, x, y + 1, z);
+                    tallyNeighborId(demote, owner, placements, x, y, z - 1);
+                    tallyNeighborId(demote, owner, placements, x, y, z + 1);
+                    tallyNeighborId(horiz, owner, placements, x - 1, y, z);
+                    tallyNeighborId(horiz, owner, placements, x + 1, y, z);
+                    tallyNeighborId(horiz, owner, placements, x, y, z - 1);
+                    tallyNeighborId(horiz, owner, placements, x, y, z + 1);
+                }
+            }
+        }
+        // Hard anti-clone rule: a blueprint already face-adjacent in the same horizontal plane is
+        // ineligible; only relaxed (back to heavy demotion) when that would leave zero candidates.
+        List<PoolPattern> fresh = new ArrayList<>();
+        for (PoolPattern p : pool) {
+            Integer d = horiz.get(p.id);
+            if (d == null || d == 0) fresh.add(p);
+        }
+        if (fresh.isEmpty() && allowSkip) return null;
+        return pickWeighted(fresh.isEmpty() ? pool : fresh, h, gx, gy, gz, story, demote);
+    }
+
+    private static void tallyNeighborId(Map<String, Integer> demote, int[][][] owner,
+                                        List<PlacedPattern> placements, int x, int y, int z) {
+        if (x < 0 || x >= 4 || y < 0 || y >= TOTAL_LAYERS || z < 0 || z >= 4) return;
+        int oi = owner[x][y][z];
+        if (oi < 0 || oi >= placements.size()) return;
+        String id = placements.get(oi).pattern.id;
+        Integer cur = demote.get(id);
+        demote.put(id, cur == null ? 1 : cur + 1);
     }
 }

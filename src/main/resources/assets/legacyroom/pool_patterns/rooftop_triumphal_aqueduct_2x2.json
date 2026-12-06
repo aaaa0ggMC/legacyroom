@@ -1,0 +1,512 @@
+{
+  "id": "rooftop_triumphal_aqueduct_2x2",
+  "category": "rooftop",
+  "grid_units": [
+    2,
+    1,
+    2
+  ],
+  "size": [
+    32,
+    10,
+    32
+  ],
+  "weight": 10,
+  "min_story": 4,
+  "max_story": 5,
+  "open_sky": true,
+  "palette": {
+    "W": "pool_tile_white",
+    "C": "pool_tile_cyan",
+    "M": "pool_tile_mosaic",
+    "D": "pool_tile_deep",
+    "K": "dark_pool_tile",
+    "P": "tile_pillar",
+    "G": "skylight_glass",
+    "R": "pool_drain",
+    "L": "pool_ladder",
+    "~": "water",
+    ".": "air"
+  },
+  "connectors": [
+    {
+      "face": "WEST",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        0,
+        1,
+        8
+      ],
+      "width": 6,
+      "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "EAST",
+      "cell": [
+        1,
+        0,
+        1
+      ],
+      "pos": [
+        31,
+        1,
+        24
+      ],
+      "width": 6,
+      "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "NORTH",
+      "cell": [
+        1,
+        0,
+        0
+      ],
+      "pos": [
+        24,
+        1,
+        0
+      ],
+      "width": 6,
+      "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "SOUTH",
+      "cell": [
+        0,
+        0,
+        1
+      ],
+      "pos": [
+        8,
+        1,
+        31
+      ],
+      "width": 6,
+      "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    }
+  ],
+  "ops": [
+    {
+      "op": "fill",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        31,
+        0,
+        31
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        0,
+        1,
+        0
+      ],
+      "to": [
+        31,
+        1,
+        31
+      ],
+      "block": "W"
+    },
+    {
+      "op": "column",
+      "x": 3,
+      "z": 14,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 3,
+      "z": 17,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 9,
+      "z": 14,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 9,
+      "z": 17,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 15,
+      "z": 14,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 15,
+      "z": 17,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 21,
+      "z": 14,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 21,
+      "z": 17,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 27,
+      "z": 14,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 27,
+      "z": 17,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        4,
+        14
+      ],
+      "to": [
+        30,
+        4,
+        17
+      ],
+      "block": "C"
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        5,
+        14
+      ],
+      "to": [
+        30,
+        5,
+        14
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        5,
+        17
+      ],
+      "to": [
+        30,
+        5,
+        17
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        1,
+        5,
+        15
+      ],
+      "to": [
+        1,
+        5,
+        16
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        30,
+        5,
+        15
+      ],
+      "to": [
+        30,
+        5,
+        16
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        2,
+        5,
+        15
+      ],
+      "to": [
+        29,
+        5,
+        16
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        12,
+        2,
+        7
+      ],
+      "to": [
+        13,
+        7,
+        9
+      ],
+      "block": "P"
+    },
+    {
+      "op": "fill",
+      "from": [
+        18,
+        2,
+        7
+      ],
+      "to": [
+        19,
+        7,
+        9
+      ],
+      "block": "P"
+    },
+    {
+      "op": "fill",
+      "from": [
+        12,
+        8,
+        7
+      ],
+      "to": [
+        19,
+        8,
+        9
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        4,
+        0,
+        22
+      ],
+      "to": [
+        12,
+        0,
+        28
+      ],
+      "block": "C"
+    },
+    {
+      "op": "fill",
+      "from": [
+        4,
+        1,
+        22
+      ],
+      "to": [
+        12,
+        1,
+        28
+      ],
+      "block": "~"
+    },
+    {
+      "op": "set",
+      "pos": [
+        8,
+        0,
+        25
+      ],
+      "block": "R"
+    },
+    {
+      "op": "column",
+      "x": 2,
+      "z": 2,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 29,
+      "z": 2,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 2,
+      "z": 29,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    },
+    {
+      "op": "column",
+      "x": 29,
+      "z": 29,
+      "y0": 2,
+      "y1": 3,
+      "block": "P"
+    }
+  ],
+  "poi_slots": [
+    {
+      "pos": [
+        5,
+        2,
+        4
+      ],
+      "chance": 0.8,
+      "facing": "SOUTH",
+      "pool": [
+        "pool_lounger",
+        "pool_step_bench"
+      ]
+    },
+    {
+      "pos": [
+        26,
+        2,
+        4
+      ],
+      "chance": 0.8,
+      "facing": "SOUTH",
+      "pool": [
+        "pool_lounger",
+        "pool_umbrella"
+      ]
+    },
+    {
+      "pos": [
+        5,
+        2,
+        20
+      ],
+      "chance": 0.75,
+      "facing": "EAST",
+      "pool": [
+        "pool_step_bench",
+        "pool_lounger"
+      ]
+    },
+    {
+      "pos": [
+        26,
+        2,
+        26
+      ],
+      "chance": 0.75,
+      "facing": "NORTH",
+      "pool": [
+        "pool_lounger",
+        "pool_umbrella"
+      ]
+    }
+  ],
+  "random_blocks": [
+    {
+      "region": [
+        [
+          4,
+          0,
+          22
+        ],
+        [
+          12,
+          0,
+          28
+        ]
+      ],
+      "chance": 0.12,
+      "only_if": "C",
+      "choices": [
+        "M"
+      ]
+    },
+    {
+      "pos": [
+        8,
+        0,
+        25
+      ],
+      "chance": 0.7,
+      "choices": [
+        "R"
+      ]
+    }
+  ]
+}

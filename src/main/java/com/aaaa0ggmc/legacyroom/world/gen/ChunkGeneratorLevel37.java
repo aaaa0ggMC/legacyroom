@@ -81,6 +81,9 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
                 }
                 pp.pattern.stampIntoChunk(primer, pp.originX, pp.originY, pp.originZ, offX, offZ, pp.instanceSeed);
             }
+            // Pass 1b: Guarantee >= 3-block sky-bridge headroom over rooftop pavilions by shaving
+            //          any pavilion crown that would otherwise pinch under a crossing bridge arch.
+            shaveRoofForBridge(primer, region, cellX, cellZ, topStory);
 
             // Pass 2: Arched portals between rooms, doorways onto sky-bridges, and grand panoramic sunlit
             //         arched colonnade loggias on every exterior wall overlooking open void or lower terraces!
@@ -338,6 +341,47 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
         return false;
     }
 
+    /**
+     * Carves bridge clearance into the rooftop pavilion baked into this chunk: any pavilion voxel
+     * strictly above the walkable deck that would leave fewer than 3 clear air blocks under a
+     * crossing sky-bridge arch is removed. Floors, pool water and the deck itself are never touched.
+     */
+    private void shaveRoofForBridge(ChunkPrimer primer, SolvedRegion region, int cellX, int cellZ, int topStory) {
+        if (!region.occupied[cellX][topStory][cellZ] || !region.isRooftop[cellX][topStory][cellZ]) {
+            return;
+        }
+        int deckY = PoolMegastructureSolver.BASE_Y + topStory * PoolPattern.CELL_H + 1;
+        for (CourtyardBridge br : region.bridges) {
+            if (br.gx != cellX || br.gz != cellZ || br.gy != topStory + 1) {
+                continue; // only a bridge one story above can pinch this terrace
+            }
+            int bridgeFloorY = PoolMegastructureSolver.BASE_Y + br.gy * PoolPattern.CELL_H;
+            double maxArch = br.spanLen == 1 ? 3.2 : (br.spanLen == 2 ? 4.8 : 6.2);
+            double totalBlocks = Math.max(1, br.spanLen) * 16.0;
+            for (int t = 0; t < 16; t++) {
+                double u = (br.spanIndex * 16 + t + 0.5) / totalBlocks;
+                double d = Math.abs(u - 0.5) * 2.0;
+                int drop = (int) Math.round(d * d * maxArch);
+                int undersideY = bridgeFloorY - drop;
+                // Crown must stay <= underside - 4 so 3 full air blocks remain beneath the arch
+                int carveFrom = Math.max(undersideY - 3, deckY + 1);
+                int carveTo = undersideY - 1; // only the pavilion crown band, never the bridge itself
+                if (carveFrom > carveTo) {
+                    continue;
+                }
+                for (int w = 5; w <= 10; w++) {
+                    int lx = br.alongX ? t : w;
+                    int lz = br.alongX ? w : t;
+                    for (int wy = carveFrom; wy <= carveTo; wy++) {
+                        if (wy >= 1 && wy <= 254 && primer.getBlockState(lx, wy, lz) != AIR) {
+                            set(primer, lx, wy, lz, AIR);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private void carveArchedDoorZ(ChunkPrimer primer, int z, int floorY, IBlockState white) {
         fillBox(primer, 5, floorY, z, 10, floorY + 1, z, white);
         fillBox(primer, 5, floorY + 2, z, 10, floorY + 5, z, AIR);
@@ -353,21 +397,21 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
     private void carvePanoramicLoggiaZ(ChunkPrimer primer, int z, int floorY, IBlockState white, IBlockState pillar) {
         fillBox(primer, 2, floorY, z, 13, floorY + 2, z, white);
         fillBox(primer, 2, floorY + 3, z, 13, floorY + 6, z, AIR);
-        fillBox(primer, 3, floorY + 7, z, 4, floorY + 7, z, AIR);
-        fillBox(primer, 6, floorY + 7, z, 9, floorY + 7, z, AIR);
-        fillBox(primer, 11, floorY + 7, z, 12, floorY + 7, z, AIR);
-        fillColumn(primer, 5, floorY + 3, floorY + 7, z, pillar);
-        fillColumn(primer, 10, floorY + 3, floorY + 7, z, pillar);
+        // Continuous sky lintel beam (with frosted glass center) instead of jagged leftover teeth
+        // that used to leave 1-block pinches between the arch crown and the story ceiling.
+        fillBox(primer, 2, floorY + 7, z, 13, floorY + 7, z, white);
+        fillBox(primer, 7, floorY + 7, z, 8, floorY + 7, z, state(ModBlocks.SKYLIGHT_GLASS));
+        fillColumn(primer, 5, floorY + 3, floorY + 6, z, pillar);
+        fillColumn(primer, 10, floorY + 3, floorY + 6, z, pillar);
     }
 
     private void carvePanoramicLoggiaX(ChunkPrimer primer, int x, int floorY, IBlockState white, IBlockState pillar) {
         fillBox(primer, x, floorY, 2, x, floorY + 2, 13, white);
         fillBox(primer, x, floorY + 3, 2, x, floorY + 6, 13, AIR);
-        fillBox(primer, x, floorY + 7, 3, x, floorY + 7, 4, AIR);
-        fillBox(primer, x, floorY + 7, 6, x, floorY + 7, 9, AIR);
-        fillBox(primer, x, floorY + 7, 11, x, floorY + 7, 12, AIR);
-        fillColumn(primer, x, floorY + 3, floorY + 7, 5, pillar);
-        fillColumn(primer, x, floorY + 3, floorY + 7, 10, pillar);
+        fillBox(primer, x, floorY + 7, 2, x, floorY + 7, 13, white);
+        fillBox(primer, x, floorY + 7, 7, x, floorY + 7, 8, state(ModBlocks.SKYLIGHT_GLASS));
+        fillColumn(primer, x, floorY + 3, floorY + 6, 5, pillar);
+        fillColumn(primer, x, floorY + 3, floorY + 6, 10, pillar);
     }
 
     /**

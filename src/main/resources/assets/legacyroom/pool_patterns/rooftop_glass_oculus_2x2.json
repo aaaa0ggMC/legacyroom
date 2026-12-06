@@ -44,7 +44,7 @@
     { "op": "fill", "from": [0, 1, 0], "to": [31, 1, 31], "block": "W" },
 
     { "op": "cylinder", "cx": 16.0, "cz": 16.0, "r": 6.4, "y0": 0, "y1": 0, "block": "G", "hollow": false },
-    { "op": "cylinder", "cx": 16.0, "cz": 16.0, "r": 4.6, "y0": 1, "y1": 1, "block": ".", "hollow": false },
+    { "op": "cylinder", "cx": 16.0, "cz": 16.0, "r": 4.6, "y0": 1, "y1": 1, "block": "M", "hollow": false },
     { "op": "cylinder", "cx": 16.0, "cz": 16.0, "r": 5.6, "y0": 2, "y1": 2, "block": "P", "hollow": true },
     { "op": "dome", "cx": 16.0, "cz": 16.0, "y0": 3, "rx": 6.2, "ry": 4.2, "rz": 6.2, "block": "G", "shell": true, "carve_interior": true },
     { "op": "set", "pos": [16, 7, 16], "block": "." },

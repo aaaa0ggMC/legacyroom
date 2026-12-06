@@ -1,0 +1,500 @@
+{
+  "id": "rooftop_terraced_water_garden_2x1",
+  "category": "rooftop",
+  "grid_units": [
+    2,
+    1,
+    1
+  ],
+  "size": [
+    32,
+    10,
+    16
+  ],
+  "weight": 11,
+  "min_story": 4,
+  "max_story": 5,
+  "open_sky": true,
+  "palette": {
+    "W": "pool_tile_white",
+    "C": "pool_tile_cyan",
+    "M": "pool_tile_mosaic",
+    "D": "pool_tile_deep",
+    "K": "dark_pool_tile",
+    "P": "tile_pillar",
+    "G": "skylight_glass",
+    "R": "pool_drain",
+    "L": "pool_ladder",
+    "~": "water",
+    ".": "air"
+  },
+  "connectors": [
+    {
+      "face": "WEST",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        0,
+        1,
+        8
+      ],
+      "width": 5,
+      "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "EAST",
+      "cell": [
+        1,
+        0,
+        0
+      ],
+      "pos": [
+        31,
+        1,
+        8
+      ],
+      "width": 5,
+      "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "NORTH",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        8,
+        1,
+        0
+      ],
+      "width": 5,
+      "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    },
+    {
+      "face": "SOUTH",
+      "cell": [
+        0,
+        0,
+        0
+      ],
+      "pos": [
+        8,
+        1,
+        15
+      ],
+      "width": 5,
+      "height": 5,
+      "socket": "OPEN_DECK",
+      "approach": {
+        "mode": "FLUSH_OR_BRIDGE",
+        "water_level": -1,
+        "walkway_y": 1,
+        "clear_depth": 2
+      }
+    }
+  ],
+  "ops": [
+    {
+      "op": "fill",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        31,
+        0,
+        15
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        0,
+        1,
+        0
+      ],
+      "to": [
+        31,
+        1,
+        15
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        12,
+        0,
+        13
+      ],
+      "block": "C"
+    },
+    {
+      "op": "fill",
+      "from": [
+        2,
+        1,
+        2
+      ],
+      "to": [
+        12,
+        1,
+        13
+      ],
+      "block": "~"
+    },
+    {
+      "op": "fill",
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        9,
+        0,
+        10
+      ],
+      "block": "M"
+    },
+    {
+      "op": "fill",
+      "from": [
+        16,
+        2,
+        2
+      ],
+      "to": [
+        28,
+        3,
+        13
+      ],
+      "block": "W"
+    },
+    {
+      "op": "fill",
+      "from": [
+        19,
+        2,
+        4
+      ],
+      "to": [
+        26,
+        2,
+        11
+      ],
+      "block": "C"
+    },
+    {
+      "op": "fill",
+      "from": [
+        19,
+        3,
+        4
+      ],
+      "to": [
+        26,
+        3,
+        11
+      ],
+      "block": "~"
+    },
+    {
+      "op": "stairs",
+      "from": [
+        13,
+        1,
+        7
+      ],
+      "dir": "EAST",
+      "steps": 3,
+      "width": 3,
+      "block": "W",
+      "clear_h": 4
+    },
+    {
+      "op": "box",
+      "from": [
+        17,
+        4,
+        3
+      ],
+      "to": [
+        18,
+        5,
+        5
+      ],
+      "block": "P",
+      "walls_only": true
+    },
+    {
+      "op": "fill",
+      "from": [
+        17,
+        4,
+        3
+      ],
+      "to": [
+        18,
+        4,
+        5
+      ],
+      "block": "M"
+    },
+    {
+      "op": "box",
+      "from": [
+        27,
+        4,
+        10
+      ],
+      "to": [
+        28,
+        5,
+        12
+      ],
+      "block": "P",
+      "walls_only": true
+    },
+    {
+      "op": "fill",
+      "from": [
+        27,
+        4,
+        10
+      ],
+      "to": [
+        28,
+        4,
+        12
+      ],
+      "block": "M"
+    },
+    {
+      "op": "set",
+      "pos": [
+        16,
+        4,
+        2
+      ],
+      "block": "pool_handrail",
+      "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        16,
+        4,
+        3
+      ],
+      "block": "pool_handrail",
+      "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        16,
+        4,
+        4
+      ],
+      "block": "pool_handrail",
+      "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        16,
+        4,
+        5
+      ],
+      "block": "pool_handrail",
+      "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        16,
+        4,
+        6
+      ],
+      "block": "pool_handrail",
+      "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        16,
+        4,
+        10
+      ],
+      "block": "pool_handrail",
+      "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        16,
+        4,
+        11
+      ],
+      "block": "pool_handrail",
+      "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        16,
+        4,
+        12
+      ],
+      "block": "pool_handrail",
+      "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        16,
+        4,
+        13
+      ],
+      "block": "pool_handrail",
+      "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        7,
+        0,
+        7
+      ],
+      "block": "R"
+    },
+    {
+      "op": "set",
+      "pos": [
+        22,
+        2,
+        7
+      ],
+      "block": "R"
+    }
+  ],
+  "poi_slots": [
+    {
+      "pos": [
+        1,
+        2,
+        1
+      ],
+      "chance": 0.85,
+      "facing": "SOUTH",
+      "pool": [
+        "pool_lounger",
+        "pool_umbrella"
+      ]
+    },
+    {
+      "pos": [
+        14,
+        2,
+        13
+      ],
+      "chance": 0.75,
+      "facing": "NORTH",
+      "pool": [
+        "pool_step_bench",
+        "pool_lounger"
+      ]
+    },
+    {
+      "pos": [
+        22,
+        4,
+        2
+      ],
+      "chance": 0.8,
+      "facing": "SOUTH",
+      "pool": [
+        "pool_lounger",
+        "pool_umbrella"
+      ]
+    },
+    {
+      "pos": [
+        25,
+        4,
+        12
+      ],
+      "chance": 0.75,
+      "facing": "NORTH",
+      "pool": [
+        "pool_step_bench",
+        "pool_lounger"
+      ]
+    }
+  ],
+  "random_blocks": [
+    {
+      "region": [
+        [
+          5,
+          0,
+          5
+        ],
+        [
+          9,
+          0,
+          10
+        ]
+      ],
+      "chance": 0.14,
+      "only_if": "M",
+      "choices": [
+        "C"
+      ]
+    },
+    {
+      "pos": [
+        7,
+        0,
+        7
+      ],
+      "chance": 0.7,
+      "choices": [
+        "R"
+      ]
+    }
+  ]
+}
