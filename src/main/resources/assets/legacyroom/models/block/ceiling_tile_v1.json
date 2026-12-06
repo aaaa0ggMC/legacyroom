@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "legacyroom:blocks/ceiling_tile_v1"
+  }
+}

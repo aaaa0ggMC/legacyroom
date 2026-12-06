@@ -1,0 +1,8 @@
+{
+  "parent": "legacyroom:block/marching_floor",
+  "textures": {
+    "particle": "legacyroom:blocks/damp_carpet",
+    "base": "legacyroom:blocks/damp_carpet",
+    "top": "legacyroom:blocks/damp_carpet_m06"
+  }
+}

@@ -1,7 +1,67 @@
 {
   "variants": {
-    "normal": {
-      "model": "legacyroom:concrete_floor"
+    "mask=0": [
+      {
+        "model": "legacyroom:concrete_floor",
+        "weight": 4
+      },
+      {
+        "model": "legacyroom:concrete_floor_v1",
+        "weight": 2
+      },
+      {
+        "model": "legacyroom:concrete_floor_v2",
+        "weight": 2
+      },
+      {
+        "model": "legacyroom:concrete_floor_v3",
+        "weight": 1
+      }
+    ],
+    "mask=1": {
+      "model": "legacyroom:concrete_floor_m01"
+    },
+    "mask=2": {
+      "model": "legacyroom:concrete_floor_m02"
+    },
+    "mask=3": {
+      "model": "legacyroom:concrete_floor_m03"
+    },
+    "mask=4": {
+      "model": "legacyroom:concrete_floor_m04"
+    },
+    "mask=5": {
+      "model": "legacyroom:concrete_floor_m05"
+    },
+    "mask=6": {
+      "model": "legacyroom:concrete_floor_m06"
+    },
+    "mask=7": {
+      "model": "legacyroom:concrete_floor_m07"
+    },
+    "mask=8": {
+      "model": "legacyroom:concrete_floor_m08"
+    },
+    "mask=9": {
+      "model": "legacyroom:concrete_floor_m09"
+    },
+    "mask=10": {
+      "model": "legacyroom:concrete_floor_m10"
+    },
+    "mask=11": {
+      "model": "legacyroom:concrete_floor_m11"
+    },
+    "mask=12": {
+      "model": "legacyroom:concrete_floor_m12"
+    },
+    "mask=13": {
+      "model": "legacyroom:concrete_floor_m13"
+    },
+    "mask=14": {
+      "model": "legacyroom:concrete_floor_m14"
+    },
+    "mask=15": {
+      "model": "legacyroom:concrete_floor_m15"
     }
   }
 }

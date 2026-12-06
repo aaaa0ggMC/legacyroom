@@ -1,6 +1,8 @@
 package com.aaaa0ggmc.legacyroom.world.gen;
 
+import com.aaaa0ggmc.legacyroom.blocks.BlockMarchingSurface;
 import com.aaaa0ggmc.legacyroom.init.ModBlocks;
+import com.aaaa0ggmc.legacyroom.world.gen.layout.MarchingField;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
@@ -60,13 +62,15 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
                 zone = macroZone(seed ^ ((story / 2) * 0x94D049BBL), wx0 + 8, wz0 + 8, 88, 4);
             }
 
-            // Floor slab + puddles
+            // Floor slab + seamless Marching Squares damp puddles & oil stains
+            double puddleThresh = (zone == 2) ? 0.495 : 0.565;
             for (int lx = 0; lx < 16; lx++) {
+                int wx = wx0 + lx;
                 for (int lz = 0; lz < 16; lz++) {
-                    long ph = hash2d(storySeed ^ 0x777L, (wx0 + lx) >> 1, (wz0 + lz) >> 1);
-                    boolean puddle = (zone == 2) ? ((ph & 3L) != 0L) : ((ph & 7L) == 0L);
-                    set(primer, lx, floorY, lz, puddle ? wet : floor);
-                    if (zone == 2 && (ph & 3L) == 0L) {
+                    int wz = wz0 + lz;
+                    int mask = MarchingField.horizontalMask(storySeed ^ 0x1A77L, wx, wz, puddleThresh, 0.035, 0.16);
+                    set(primer, lx, floorY, lz, BlockMarchingSurface.withMask(ModBlocks.CONCRETE_FLOOR, mask));
+                    if (zone == 2 && mask == 15) {
                         set(primer, lx, floorY + 1, lz, WATER);
                     }
                 }

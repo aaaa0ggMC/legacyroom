@@ -14,12 +14,12 @@ public final class LegacyBlockFactory {
     }
 
     public static void initAll() {
-        ModBlocks.YELLOW_WALLPAPER = track(base("yellow_wallpaper", Material.WOOD, SoundType.CLOTH, 2.0f, 0.0f));
+        ModBlocks.YELLOW_WALLPAPER = track(new BlockMarchingSurface("yellow_wallpaper", Material.WOOD, SoundType.CLOTH, 2.0f, 0.0f));
         ModBlocks.YELLOW_WALLPAPER_BASE = track(base("yellow_wallpaper_base", Material.WOOD, SoundType.WOOD, 2.0f, 0.0f));
-        ModBlocks.DAMP_CARPET = track(base("damp_carpet", Material.CLOTH, SoundType.CLOTH, 1.5f, 0.0f));
-        ModBlocks.CEILING_TILE = track(base("ceiling_tile", Material.ROCK, SoundType.STONE, 2.0f, 0.0f));
+        ModBlocks.DAMP_CARPET = track(new BlockMarchingSurface("damp_carpet", Material.CLOTH, SoundType.CLOTH, 1.5f, 0.0f));
+        ModBlocks.CEILING_TILE = track(new BlockMarchingSurface("ceiling_tile", Material.ROCK, SoundType.STONE, 2.0f, 0.0f));
         ModBlocks.FLUORESCENT_LIGHT = track(new BlockFluorescentLight("fluorescent_light"));
-        ModBlocks.RED_WALLPAPER = track(base("red_wallpaper", Material.WOOD, SoundType.CLOTH, 2.5f, 0.25f));
+        ModBlocks.RED_WALLPAPER = track(new BlockMarchingSurface("red_wallpaper", Material.WOOD, SoundType.CLOTH, 2.5f, 0.25f));
         ModBlocks.STAINED_CARPET = track(base("stained_carpet", Material.CLOTH, SoundType.CLOTH, 1.4f, 0.0f));
         ModBlocks.TORN_WALLPAPER = track(base("torn_wallpaper", Material.WOOD, SoundType.CLOTH, 1.8f, 0.0f));
         ModBlocks.BLACK_PILLAR = track(base("black_pillar", Material.ROCK, SoundType.STONE, 3.5f, 0.0f));
@@ -27,7 +27,7 @@ public final class LegacyBlockFactory {
         ModBlocks.BROKEN_CEILING = track(base("broken_ceiling", Material.ROCK, SoundType.STONE, 1.6f, 0.0f));
 
         ModBlocks.INDUSTRIAL_CONCRETE = track(base("industrial_concrete", Material.ROCK, SoundType.STONE, 4.0f, 0.0f));
-        ModBlocks.CONCRETE_FLOOR = track(base("concrete_floor", Material.ROCK, SoundType.STONE, 3.5f, 0.0f));
+        ModBlocks.CONCRETE_FLOOR = track(new BlockMarchingSurface("concrete_floor", Material.ROCK, SoundType.STONE, 3.5f, 0.0f));
         ModBlocks.WET_CONCRETE = track(base("wet_concrete", Material.ROCK, SoundType.SLIME, 3.0f, 0.0f));
         ModBlocks.INDUSTRIAL_LAMP = track(new BlockShapedDeco("industrial_lamp", Material.IRON, SoundType.GLASS, 2.0f, 0.95f,
                 new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.5625D, 0.125D, 0.875D, 1.0D, 0.875D)));
