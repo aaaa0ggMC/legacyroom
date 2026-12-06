@@ -86,6 +86,9 @@ public class BackroomsSkyRenderer extends IRenderHandler {
                 case LEVEL_37:
                     renderPoolroomsSky(world, partialTicks);
                     break;
+                case LEVEL_4:
+                    renderOfficeOvercastSky(world, partialTicks);
+                    break;
                 case LEVEL_94:
                     renderMotionSky(world, partialTicks);
                     break;
@@ -95,7 +98,6 @@ public class BackroomsSkyRenderer extends IRenderHandler {
                 case LEVEL_0:
                 case LEVEL_1:
                 case LEVEL_2:
-                case LEVEL_4:
                 case LEVEL_5:
                 default:
                     renderSealedVoid(world, partialTicks);
@@ -118,6 +120,14 @@ public class BackroomsSkyRenderer extends IRenderHandler {
     private void renderSealedVoid(WorldClient world, float partialTicks) {
         float[] rgb = fogRgb(world, partialTicks);
         drawHemisphere(rgb[0], rgb[1], rgb[2], 1.0F, rgb[0], rgb[1], rgb[2], 1.0F);
+    }
+
+    private void renderOfficeOvercastSky(WorldClient world, float partialTicks) {
+        float pulse = 0.5F + 0.5F * (float) Math.sin((world.getTotalWorldTime() + partialTicks) * 0.008F);
+        float topR = lerp(0.42F, 0.48F, pulse);
+        float topG = lerp(0.46F, 0.52F, pulse);
+        float topB = lerp(0.50F, 0.56F, pulse);
+        drawHemisphere(topR, topG, topB, 1.0F, 0.64F, 0.68F, 0.72F, 1.0F);
     }
 
     private void renderPoolroomsSky(WorldClient world, float partialTicks) {

@@ -2,21 +2,25 @@ package com.aaaa0ggmc.legacyroom.world.gen;
 
 import com.aaaa0ggmc.legacyroom.init.ModBlocks;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
 
 import java.util.Random;
 
 /**
- * Level 4 — Abandoned Office.
- * Four organic macro-zones: cubicle sea, rain gallery, empty atrium, stripped shell.
- * A rare misplaced elevator lobby keeps a pantry of almond water.
+ * Level 4 — Abandoned Office, rebuilt as an endless 3D high-rise cluster.
+ * Stories stack every 7 blocks from Y=15 up to a staggered roofY
+ * (114 / 121 / 128 / 135 / 142 / 149). Stair cores and broken elevator shafts
+ * climb all the way to a rainy roof garden of unequal heights.
+ * Spawn (0,0) local (6..10, 64) is dry carpet with three blocks of air.
  */
 public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
 
-    private static final int FLOOR = 64;
-    private static final int CEIL = 69;
+    private static final int STORY_H = 7;
+    private static final int BASE_FLOOR = 15;
+    private static final int ROOF_MIN = 114;
+    private static final int[] ROOFS = {114, 121, 128, 135, 142, 149};
+    private static final int CORE = 4;
 
     public ChunkGeneratorLevel4(World world) {
         super(world, 0x0FF1CE4L);
@@ -24,250 +28,310 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
 
     @Override
     protected void buildTerrain(int chunkX, int chunkZ, ChunkPrimer primer) {
+        long s = seed;
         int wx0 = chunkX * 16;
         int wz0 = chunkZ * 16;
-        int zone = macroZone(seed, wx0 + 8, wz0 + 8, 80, 4);
         IBlockState carpet = state(ModBlocks.OFFICE_CARPET);
         IBlockState wall = state(ModBlocks.OFFICE_WALL);
         IBlockState tile = state(ModBlocks.CEILING_TILE);
         IBlockState light = state(ModBlocks.FLUORESCENT_LIGHT);
-        IBlockState stone = Blocks.STONE.getDefaultState();
-
-        fillBox(primer, 0, 1, 0, 15, FLOOR - 1, 15, stone);
-        for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) {
-                int wx = wx0 + x;
-                int wz = wz0 + z;
-                boolean stripped = zone == 3 && fbm2d(seed ^ 0x51A7L, wx * 0.31, wz * 0.31) > 0.62;
-                set(primer, x, FLOOR, z, stripped ? state(ModBlocks.CONCRETE_FLOOR) : carpet);
-                boolean broken = zone == 3 && fbm2d(seed ^ 0xB10BL, wx * 0.22, wz * 0.22) > 0.58;
-                set(primer, x, CEIL, z, broken ? state(ModBlocks.BROKEN_CEILING) : tile);
-                if (broken && ((x + z) & 3) == 0) {
-                    set(primer, x, CEIL, z, state(ModBlocks.VENT_GRATE));
-                } else if (!broken && (x & 3) == 1 && (z & 3) == 1) {
-                    set(primer, x, CEIL, z, light);
-                }
-            }
-        }
-        fillBox(primer, 0, CEIL + 1, 0, 15, CEIL + 1, 15, wall);
-        if (zone == 2) {
-            fillBox(primer, 1, CEIL, 1, 14, 74, 14, AIR);
-            fillBox(primer, 0, 74, 0, 15, 74, 15, tile);
-            fillBox(primer, 0, 75, 0, 15, 75, 15, wall);
-        }
-        if (isLandmarkChunk(seed, chunkX, chunkZ, 7, 404)) {
-            buildElevatorLobby(primer);
-        } else if (zone == 0) {
-            cubicleSea(primer, wx0, wz0);
-        } else if (zone == 1) {
-            rainGallery(primer, chunkX, chunkZ);
-        } else if (zone == 2) {
-            emptyAtrium(primer, wx0, wz0);
-        } else {
-            strippedShell(primer, wx0, wz0);
-        }
-        if (chunkX == 0 && chunkZ == 0) {
-            fillBox(primer, 6, 65, 6, 9, 67, 9, AIR);
-            set(primer, 7, FLOOR, 7, carpet);
-            set(primer, 8, FLOOR, 8, carpet);
-        }
-    }
-
-    private void cubicleSea(ChunkPrimer primer, int wx0, int wz0) {
+        IBlockState concrete = state(ModBlocks.INDUSTRIAL_CONCRETE);
+        IBlockState floor = state(ModBlocks.CONCRETE_FLOOR);
+        IBlockState wet = state(ModBlocks.WET_CONCRETE);
+        IBlockState rain = state(ModBlocks.RAIN_WINDOW);
         IBlockState part = state(ModBlocks.OFFICE_PARTITION);
         IBlockState desk = state(ModBlocks.OFFICE_DESK);
         IBlockState crt = state(ModBlocks.CRT_MONITOR);
         IBlockState cab = state(ModBlocks.FILING_CABINET);
-        int driftX = (int) (fbm2d(seed ^ 0xC0BEL, wx0 * 0.04, wz0 * 0.04) * 3.0);
-        int driftZ = (int) (fbm2d(seed ^ 0xC0BEL, wz0 * 0.04, wx0 * 0.04) * 3.0);
-        for (int x = 1; x <= 14; x++) {
-            for (int z = 1; z <= 14; z++) {
-                int cellX = Math.floorDiv(wx0 + x + driftX, 5);
-                int cellZ = Math.floorDiv(wz0 + z + driftZ, 5);
-                int ox = Math.floorMod(wx0 + x + driftX, 5);
-                int oz = Math.floorMod(wz0 + z + driftZ, 5);
-                long h = hash2d(seed ^ 0xC0BEL, cellX, cellZ);
-                boolean skip = (h & 7L) == 0L;
-                boolean doorN = (h & 3L) != 0L;
-                boolean doorW = ((h >>> 3) & 3L) != 0L;
-                if (!skip && oz == 0 && !(doorN && ox >= 1 && ox <= 2)) {
-                    fillColumn(primer, x, 65, 67, z, part);
-                }
-                if (!skip && ox == 0 && !(doorW && oz >= 1 && oz <= 2)) {
-                    fillColumn(primer, x, 65, 67, z, part);
-                }
-                if (!skip && ox == 2 && oz == 2) {
-                    set(primer, x, 65, z, desk);
-                    if ((h & 1L) == 0L) {
-                        set(primer, x, 66, z, crt);
-                    }
-                }
-                if (!skip && ox == 3 && oz == 1 && (h & 3L) != 1L) {
-                    set(primer, x, 65, z, cab);
-                    if ((h & 15L) == 4L) {
-                        set(primer, x, 66, z, cab);
-                    }
-                }
-            }
-        }
-        if (chance(seed, wx0, wz0, 44, 0.35f)) {
-            int px = 2 + (hashInt(seed, wx0, wz0) % 4);
-            set(primer, px, 65, 14, state(ModBlocks.WATER_COOLER));
-        }
-    }
-
-    private void rainGallery(ChunkPrimer primer, int chunkX, int chunkZ) {
-        boolean alongX = (hash2d(seed ^ 0x8A11L, chunkX >> 2, chunkZ >> 2) & 1L) == 0L;
-        IBlockState wall = state(ModBlocks.OFFICE_WALL);
-        IBlockState rain = state(ModBlocks.RAIN_WINDOW);
-        IBlockState cab = state(ModBlocks.FILING_CABINET);
-        if (alongX) {
-            fillBox(primer, 0, 65, 0, 15, 68, 4, wall);
-            fillBox(primer, 0, 65, 11, 15, 68, 15, wall);
-            fillBox(primer, 0, 65, 5, 15, 68, 10, AIR);
-            for (int x = 0; x < 16; x++) {
-                for (int y = 65; y <= 68; y++) {
-                    set(primer, x, y, 5, rain);
-                    set(primer, x, y, 10, rain);
-                }
-            }
-            if ((chunkX & 1) == 0) {
-                carveArchX(primer, 0, 7, 65, 67, 1, wall);
-                carveArchX(primer, 15, 7, 65, 67, 1, wall);
-            }
-            set(primer, 3, 65, 4, cab);
-            set(primer, 12, 65, 11, cab);
-            if ((chunkZ & 3) == 1) {
-                fillBox(primer, 7, 65, 5, 8, 67, 5, wall);
-                carveArchZ(primer, 7, 5, 65, 67, 1, rain);
-            }
-        } else {
-            fillBox(primer, 0, 65, 0, 4, 68, 15, wall);
-            fillBox(primer, 11, 65, 0, 15, 68, 15, wall);
-            fillBox(primer, 5, 65, 0, 10, 68, 15, AIR);
-            for (int z = 0; z < 16; z++) {
-                for (int y = 65; y <= 68; y++) {
-                    set(primer, 5, y, z, rain);
-                    set(primer, 10, y, z, rain);
-                }
-            }
-            carveArchZ(primer, 7, 0, 65, 67, 1, wall);
-            carveArchZ(primer, 7, 15, 65, 67, 1, wall);
-            set(primer, 4, 65, 4, cab);
-            set(primer, 11, 65, 11, state(ModBlocks.WATER_COOLER));
-        }
-    }
-
-    private void emptyAtrium(ChunkPrimer primer, int wx0, int wz0) {
-        IBlockState wall = state(ModBlocks.OFFICE_WALL);
-        IBlockState part = state(ModBlocks.OFFICE_PARTITION);
-        IBlockState carpet = state(ModBlocks.OFFICE_CARPET);
-        fillBox(primer, 0, 65, 0, 15, 73, 0, wall);
-        fillBox(primer, 0, 65, 15, 15, 73, 15, wall);
-        fillBox(primer, 0, 65, 0, 0, 73, 15, wall);
-        fillBox(primer, 15, 65, 0, 15, 73, 15, wall);
-        carveArchZ(primer, 7, 0, 65, 68, 1, wall);
-        carveArchZ(primer, 7, 15, 65, 68, 1, wall);
-        carveArchX(primer, 0, 7, 65, 68, 1, wall);
-        carveArchX(primer, 15, 7, 65, 68, 1, wall);
-        for (int i = 2; i <= 13; i++) {
-            boolean gap = i >= 6 && i <= 9;
-            if (!gap) {
-                set(primer, i, 70, 2, carpet);
-                set(primer, i, 70, 13, carpet);
-                set(primer, 2, 70, i, carpet);
-                set(primer, 13, 70, i, carpet);
-                set(primer, i, 71, 2, part);
-                set(primer, i, 71, 13, part);
-                set(primer, 2, 71, i, part);
-                set(primer, 13, 71, i, part);
-            }
-            if (i == 3 || i == 12) {
-                fillColumn(primer, i, 65, 70, 2, wall);
-                fillColumn(primer, i, 65, 70, 13, wall);
-                fillColumn(primer, 2, 65, 70, i, wall);
-                fillColumn(primer, 13, 65, 70, i, wall);
-            }
-        }
-        int cols = 2 + (hashInt(seed, wx0, wz0) % 3);
-        for (int i = 0; i < cols; i++) {
-            int cx = 4 + (hashInt(seed ^ 0xA7L, wx0, i) % 3);
-            int cz = 10 + (hashInt(seed ^ 0xA8L, wz0, i) % 3);
-            if (cx >= 6 && cx <= 9 && cz >= 6 && cz <= 9) {
-                cx = 4;
-            }
-            fillColumn(primer, cx, 65, 73, cz, wall);
-        }
-        set(primer, 5, 65, 5, state(ModBlocks.WATER_COOLER));
-        set(primer, 10, 65, 5, state(ModBlocks.WATER_COOLER));
-        set(primer, 5, 65, 10, state(ModBlocks.WATER_COOLER));
-        if ((hash2d(seed, wx0, wz0) & 3L) == 0L) {
-            set(primer, 10, 65, 10, state(ModBlocks.WATER_COOLER));
-        }
-    }
-
-    private void strippedShell(ChunkPrimer primer, int wx0, int wz0) {
-        IBlockState wall = state(ModBlocks.OFFICE_WALL);
-        IBlockState cab = state(ModBlocks.FILING_CABINET);
+        IBlockState cooler = state(ModBlocks.WATER_COOLER);
+        IBlockState broken = state(ModBlocks.BROKEN_CEILING);
+        IBlockState vent = state(ModBlocks.VENT_GRATE);
+        IBlockState pipe = state(ModBlocks.STEAM_PIPE);
+        IBlockState ladder = state(ModBlocks.POOL_LADDER);
         IBlockState crate = state(ModBlocks.SUPPLY_CRATE);
-        for (int x = 2; x <= 13; x += 5) {
-            if (chance(seed, wx0 + x, wz0, 9, 0.7f)) {
-                fillColumn(primer, x, 65, 68, 2, wall);
-                fillColumn(primer, x, 65, 68, 13, wall);
-            }
-        }
-        for (int z = 3; z <= 12; z += 4) {
-            if (chance(seed, wx0, wz0 + z, 11, 0.55f)) {
-                fillBox(primer, 4, 65, z, 5, 66, z, cab);
-            }
-            if (chance(seed, wx0 + 3, wz0 + z, 13, 0.4f)) {
-                set(primer, 10, 65, z, crate);
-                if ((z & 1) == 0) {
-                    set(primer, 11, 65, z, crate);
+
+        fillBox(primer, 0, 1, 0, 15, 14, 15, STONE);
+
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                int wx = wx0 + lx;
+                int wz = wz0 + lz;
+                int roofY = roofOf(s, wx, wz);
+                int bx = wx >> 5;
+                int bz = wz >> 5;
+                boolean core = isCore(wx, wz);
+                boolean atrium = isAtrium(s, wx, wz, roofY);
+                int localX = Math.floorMod(wx, 32);
+                int localZ = Math.floorMod(wz, 32);
+                boolean facade = localX == 0 || localX == 31 || localZ == 0 || localZ == 31;
+
+                for (int story = 0; story < 22; story++) {
+                    int floorY = BASE_FLOOR + story * STORY_H;
+                    if (floorY >= roofY) {
+                        break;
+                    }
+                    int ceil = floorY + STORY_H - 1;
+                    long hs = hash2d(s ^ 0x4F11L, bx * 17 + story, bz * 13 + story);
+                    int theme = (int) Math.floorMod(hs, 5L);
+                    boolean empty = theme == 4 && !atrium;
+                    boolean doubleHeight = atrium && story < 20 && (story & 1) == 0
+                            && floorY + STORY_H * 2 <= roofY;
+
+                    set(primer, lx, floorY, lz, empty ? floor : carpet);
+                    if (facade && !core) {
+                        fillColumn(primer, lx, floorY + 1, ceil, lz, wall);
+                        if (ceil - 2 >= floorY + 1 && (lx + lz + story) % 3 != 0) {
+                            set(primer, lx, floorY + 2, lz, rain);
+                            set(primer, lx, floorY + 3, lz, rain);
+                        }
+                    } else if (!core) {
+                        set(primer, lx, ceil, lz, empty || ((hs >>> 8) & 7L) == 1L ? broken : tile);
+                        if (!empty && (lx & 3) == 1 && (lz & 3) == 1) {
+                            set(primer, lx, ceil, lz, light);
+                        }
+                        if (doubleHeight) {
+                            set(primer, lx, ceil, lz, AIR);
+                        }
+                    }
+                    if (!core && !facade && !empty && !atrium) {
+                        furnish(primer, lx, lz, wx, wz, floorY, story, theme, part, desk, crt, cab, cooler, wall, rain, s);
+                    }
+                }
+
+                set(primer, lx, roofY, lz, (hash2d(s ^ 0x4F00L, wx, wz) & 3L) != 0L ? wet : floor);
+                if (!core && (localX <= 1 || localX >= 30 || localZ <= 1 || localZ >= 30)) {
+                    set(primer, lx, roofY + 1, lz, (localX + localZ) % 2 == 0 ? concrete : wall);
                 }
             }
         }
-        if (chance(seed, wx0, wz0, 17, 0.5f)) {
-            fillBox(primer, 7, 65, 6, 8, 67, 9, wall);
-            carveArchZ(primer, 7, 6, 65, 67, 1, wall);
-            set(primer, 7, 65, 8, state(ModBlocks.OFFICE_DESK));
-        }
-        carveArchZ(primer, 8, 0, 65, 67, 1, wall);
-        carveArchX(primer, 15, 8, 65, 67, 1, wall);
+
+        stairCore(primer, chunkX, chunkZ, wall, carpet, concrete, s);
+        elevatorShaft(primer, chunkX, chunkZ, wall, ladder, light, s);
+        roofFurniture(primer, chunkX, chunkZ, concrete, wall, vent, pipe, crate, floor, s);
+        skyBridge(primer, chunkX, chunkZ, wall, rain, concrete, floor, s);
+        spawnPad(primer, carpet);
     }
 
-    /** Misplaced elevator lobby plus a pantry of four almond-water coolers. */
-    private void buildElevatorLobby(ChunkPrimer primer) {
-        IBlockState wall = state(ModBlocks.OFFICE_WALL);
-        IBlockState rain = state(ModBlocks.RAIN_WINDOW);
-        IBlockState carpet = state(ModBlocks.OFFICE_CARPET);
-        fillBox(primer, 0, 65, 0, 15, 72, 15, AIR);
-        fillBox(primer, 0, 73, 0, 15, 73, 15, state(ModBlocks.CEILING_TILE));
-        fillBox(primer, 1, 65, 2, 14, 71, 4, wall);
-        for (int slot = 0; slot < 4; slot++) {
-            int x = 2 + slot * 3;
-            fillBox(primer, x, 65, 2, x + 1, 69, 3, AIR);
-            set(primer, x, 70, 2, state(ModBlocks.FLUORESCENT_LIGHT));
-            set(primer, x + 1, 65, 2, rain);
-            set(primer, x + 1, 66, 2, rain);
-            if (slot == 1) {
-                placeThreshold(primer, x, 65, 2, 0);
-            } else if (slot == 2) {
-                placeThreshold(primer, x, 65, 2, 1);
-            } else if (slot == 3 && (hash2d(seed, x, slot) & 1L) == 0L) {
-                placeThreshold(primer, x, 65, 2, 2);
+    /** 32x32 tower roof, staggered across six heights, nudged by a local hash. */
+    private int roofOf(long s, int wx, int wz) {
+        int bx = wx >> 5;
+        int bz = wz >> 5;
+        long h = hash2d(s ^ 0x4F001L, bx, bz);
+        int idx = (int) Math.floorMod(h, (long) ROOFS.length);
+        int local = (int) Math.floorMod(hash2d(s ^ 0x4F002L, wx >> 4, wz >> 4), 3L) - 1;
+        idx = Math.max(0, Math.min(ROOFS.length - 1, idx + (local == 0 ? 0 : (h & 1L) == 0L ? local : 0)));
+        int roof = ROOFS[idx];
+        if (roof < ROOF_MIN) {
+            roof = ROOF_MIN;
+        }
+        return roof;
+    }
+
+    private static boolean isCore(int wx, int wz) {
+        int mx = Math.floorMod(wx, CORE * 16);
+        int mz = Math.floorMod(wz, CORE * 16);
+        return mx >= 6 && mx <= 9 && mz >= 6 && mz <= 9;
+    }
+
+    private static boolean isAtrium(long s, int wx, int wz, int roofY) {
+        int ax = Math.floorDiv(wx, 48);
+        int az = Math.floorDiv(wz, 48);
+        if (!chance(s, ax, az, 41, 0.22f)) {
+            return false;
+        }
+        int lx = Math.floorMod(wx, 48);
+        int lz = Math.floorMod(wz, 48);
+        return lx >= 18 && lx <= 29 && lz >= 18 && lz <= 29 && roofY >= 128;
+    }
+
+    private void furnish(ChunkPrimer primer, int lx, int lz, int wx, int wz, int floorY, int story, int theme,
+                         IBlockState part, IBlockState desk, IBlockState crt, IBlockState cab,
+                         IBlockState cooler, IBlockState wall, IBlockState rain, long s) {
+        int ox = Math.floorMod(wx + story, 5);
+        int oz = Math.floorMod(wz + story * 2, 5);
+        long h = hash2d(s ^ (story * 0x9E37L), wx >> 2, wz >> 2);
+        if (theme == 0 || theme == 1) {
+            if ((oz == 0 || ox == 0) && (h & 3L) != 0L && !(ox >= 1 && ox <= 2 && oz == 0)) {
+                set(primer, lx, floorY + 1, lz, part);
+                set(primer, lx, floorY + 2, lz, part);
+            } else if (ox == 2 && oz == 2 && (h & 1L) == 0L) {
+                set(primer, lx, floorY + 1, lz, desk);
+                if ((h & 4L) == 0L) {
+                    set(primer, lx, floorY + 2, lz, crt);
+                }
+            } else if (ox == 3 && oz == 1 && (h & 7L) == 2L) {
+                set(primer, lx, floorY + 1, lz, cab);
+            }
+        } else if (theme == 2) {
+            if (Math.floorMod(wz, 11) == 5 || Math.floorMod(wx, 11) == 5) {
+                if ((lx + lz) % 2 == 0) {
+                    set(primer, lx, floorY + 1, lz, rain);
+                    set(primer, lx, floorY + 2, lz, rain);
+                    set(primer, lx, floorY + 3, lz, rain);
+                }
+            } else if ((h & 15L) == 3L) {
+                set(primer, lx, floorY + 1, lz, cab);
+            }
+        } else if (theme == 3 && (h & 31L) == 7L) {
+            set(primer, lx, floorY + 1, lz, cooler);
+        } else if ((h & 63L) == 9L) {
+            set(primer, lx, floorY + 1, lz, wall);
+        }
+    }
+
+    /** Stair core every 4 chunks: switchback flights from Y=16 up through roofY, a door each story. */
+    private void stairCore(ChunkPrimer primer, int chunkX, int chunkZ, IBlockState wall, IBlockState carpet,
+                           IBlockState concrete, long s) {
+        if (Math.floorMod(chunkX, CORE) != 0 || Math.floorMod(chunkZ, CORE) != 0) {
+            return;
+        }
+        int wx = chunkX * 16 + 8;
+        int wz = chunkZ * 16 + 8;
+        int roofY = roofOf(s, wx, wz);
+        fillBox(primer, 5, 16, 5, 10, roofY + 4, 10, AIR);
+        fillBox(primer, 5, 16, 5, 5, roofY + 3, 10, wall);
+        fillBox(primer, 10, 16, 5, 10, roofY + 3, 10, wall);
+        fillBox(primer, 6, 16, 5, 9, roofY + 3, 5, wall);
+        fillBox(primer, 6, 16, 10, 9, roofY + 3, 10, wall);
+        for (int story = 0; story < 22; story++) {
+            int floorY = BASE_FLOOR + story * STORY_H;
+            if (floorY > roofY) {
+                break;
+            }
+            boolean flip = (story & 1) == 0;
+            int z0 = flip ? 6 : 8;
+            int z1 = flip ? 7 : 9;
+            for (int step = 0; step < 6; step++) {
+                int y = floorY + 1 + step;
+                if (y >= roofY) {
+                    break;
+                }
+                int x = flip ? 6 + step / 2 : 9 - step / 2;
+                fillBox(primer, x, y, z0, x, y, z1, concrete);
+            }
+            set(primer, 7, floorY, 8, carpet);
+            set(primer, 8, floorY, 8, carpet);
+            carveArchX(primer, 5, 8, floorY + 1, floorY + 3, 1, wall);
+            carveArchX(primer, 10, 8, floorY + 1, floorY + 3, 1, wall);
+        }
+        fillBox(primer, 6, roofY, 6, 9, roofY, 9, concrete);
+        fillBox(primer, 6, roofY + 1, 6, 9, roofY + 3, 6, wall);
+        fillBox(primer, 6, roofY + 1, 9, 9, roofY + 3, 9, wall);
+        fillBox(primer, 6, roofY + 1, 7, 6, roofY + 3, 8, wall);
+        fillBox(primer, 9, roofY + 1, 7, 9, roofY + 3, 8, wall);
+        fillBox(primer, 6, roofY + 4, 6, 9, roofY + 4, 9, concrete);
+        carveArchZ(primer, 7, 6, roofY + 1, roofY + 3, 1, wall);
+        placeThreshold(primer, 8, roofY + 1, 8, 0);
+    }
+
+    /** Broken elevator shaft with a service ladder, one shaft per 4-chunk lattice. */
+    private void elevatorShaft(ChunkPrimer primer, int chunkX, int chunkZ, IBlockState wall, IBlockState ladder,
+                               IBlockState light, long s) {
+        if (Math.floorMod(chunkX, CORE) != 1 || Math.floorMod(chunkZ, CORE) != 2) {
+            return;
+        }
+        int wx = chunkX * 16 + 12;
+        int wz = chunkZ * 16 + 3;
+        int roofY = roofOf(s, wx, wz);
+        fillBox(primer, 11, 16, 2, 14, roofY + 2, 5, AIR);
+        fillBox(primer, 11, 16, 2, 11, roofY + 1, 5, wall);
+        fillBox(primer, 14, 16, 2, 14, roofY + 1, 5, wall);
+        fillBox(primer, 12, 16, 2, 13, roofY + 1, 2, wall);
+        fillBox(primer, 12, 16, 5, 13, roofY + 1, 5, wall);
+        fillColumn(primer, 12, 17, roofY, 3, ladder);
+        for (int story = 0; story < 22; story++) {
+            int floorY = BASE_FLOOR + story * STORY_H;
+            if (floorY >= roofY) {
+                break;
+            }
+            carveArchZ(primer, 12, 5, floorY + 1, floorY + 3, 0, wall);
+            if ((story & 3) == 0) {
+                set(primer, 13, floorY + 3, 4, light);
             }
         }
-        fillBox(primer, 1, 65, 11, 6, 68, 14, wall);
-        fillBox(primer, 2, 65, 12, 5, 67, 13, AIR);
-        set(primer, 2, 65, 12, state(ModBlocks.WATER_COOLER));
-        set(primer, 3, 65, 12, state(ModBlocks.WATER_COOLER));
-        set(primer, 4, 65, 12, state(ModBlocks.WATER_COOLER));
-        set(primer, 5, 65, 12, state(ModBlocks.WATER_COOLER));
-        set(primer, 3, 65, 13, state(ModBlocks.SUPPLY_CRATE));
-        carveArchZ(primer, 3, 11, 65, 67, 1, wall);
-        fillBox(primer, 6, FLOOR, 6, 9, FLOOR, 9, carpet);
-        fillBox(primer, 6, 65, 6, 9, 67, 9, AIR);
+        fillBox(primer, 11, roofY, 2, 14, roofY, 5, state(ModBlocks.CONCRETE_FLOOR));
+        set(primer, 12, roofY + 1, 3, ladder);
+    }
+
+    private void roofFurniture(ChunkPrimer primer, int chunkX, int chunkZ, IBlockState concrete, IBlockState wall,
+                               IBlockState vent, IBlockState pipe, IBlockState crate, IBlockState floor, long s) {
+        int wx = chunkX * 16 + 8;
+        int wz = chunkZ * 16 + 8;
+        int roofY = roofOf(s, wx, wz);
+        if (chance(s, chunkX, chunkZ, 47, 0.55f) && !isCore(wx, wz)) {
+            int x0 = 2 + (hashInt(s, chunkX, chunkZ) % 4);
+            int z0 = 2 + (hashInt(s ^ 3L, chunkZ, chunkX) % 4);
+            fillBox(primer, x0, roofY + 1, z0, x0 + 3, roofY + 3, z0 + 2, concrete);
+            set(primer, x0 + 1, roofY + 4, z0 + 1, vent);
+            set(primer, x0 + 2, roofY + 2, z0, pipe);
+            set(primer, x0 + 2, roofY + 3, z0, pipe);
+            set(primer, x0 + 1, roofY, z0 + 1, floor);
+        }
+        if (chance(s, chunkX, chunkZ, 48, 0.28f)) {
+            int cx = 12;
+            int cz = 12;
+            if (!isCore(chunkX * 16 + cx, chunkZ * 16 + cz)) {
+                set(primer, cx, roofY + 1, cz, crate);
+                if ((hash2d(s, chunkX, chunkZ) & 1L) == 0L) {
+                    set(primer, cx + 1, roofY + 1, cz, crate);
+                }
+            }
+        }
+        if (chance(s, chunkX, chunkZ, 49, 0.18f)) {
+            int dx = 4;
+            int dz = 13;
+            if (!isCore(chunkX * 16 + dx, chunkZ * 16 + dz)) {
+                set(primer, dx, roofY, dz, floor);
+                set(primer, dx, roofY + 1, dz, AIR);
+                set(primer, dx, roofY + 2, dz, AIR);
+                placeThreshold(primer, dx, roofY + 1, dz, (hash2d(s, chunkX, chunkZ) & 1L) == 0L ? 2 : 1);
+            }
+        }
+        if ((chunkX & 7) == 3 && (chunkZ & 7) == 5) {
+            fillBox(primer, 1, roofY + 1, 1, 3, roofY + 2, 3, wall);
+            set(primer, 2, roofY + 3, 2, vent);
+        }
+    }
+
+    /** Occasional glass/iron skybridge between two towers whose roofs differ. */
+    private void skyBridge(ChunkPrimer primer, int chunkX, int chunkZ, IBlockState wall, IBlockState rain,
+                           IBlockState concrete, IBlockState floor, long s) {
+        int wx = chunkX * 16;
+        int wz = chunkZ * 16;
+        int here = roofOf(s, wx + 8, wz + 8);
+        int east = roofOf(s, wx + 24, wz + 8);
+        int south = roofOf(s, wx + 8, wz + 24);
+        if (here != east && chance(s, chunkX, chunkZ, 50, 0.35f) && Math.floorMod(wz + 8, 32) > 8) {
+            int y = Math.min(here, east) + 1;
+            for (int x = 12; x <= 15; x++) {
+                set(primer, x, y, 7, floor);
+                set(primer, x, y, 8, floor);
+                set(primer, x, y + 1, 6, (x & 1) == 0 ? rain : concrete);
+                set(primer, x, y + 1, 9, (x & 1) == 0 ? rain : wall);
+                set(primer, x, y + 2, 7, AIR);
+                set(primer, x, y + 2, 8, AIR);
+            }
+        }
+        if (here != south && chance(s, chunkX, chunkZ, 51, 0.35f) && Math.floorMod(wx + 8, 32) > 8) {
+            int y = Math.min(here, south) + 1;
+            for (int z = 12; z <= 15; z++) {
+                set(primer, 7, y, z, floor);
+                set(primer, 8, y, z, floor);
+                set(primer, 6, y + 1, z, (z & 1) == 0 ? rain : concrete);
+                set(primer, 9, y + 1, z, (z & 1) == 0 ? rain : wall);
+                set(primer, 7, y + 2, z, AIR);
+                set(primer, 8, y + 2, z, AIR);
+            }
+        }
+    }
+
+    /** Dry carpet and three blocks of headroom at the teleporter pad. */
+    private void spawnPad(ChunkPrimer primer, IBlockState carpet) {
+        fillBox(primer, 6, 64, 6, 10, 64, 10, carpet);
+        fillBox(primer, 6, 65, 6, 10, 67, 10, AIR);
+        set(primer, 8, 65, 8, AIR);
+        set(primer, 8, 66, 8, AIR);
+        set(primer, 8, 67, 8, AIR);
     }
 
     @Override

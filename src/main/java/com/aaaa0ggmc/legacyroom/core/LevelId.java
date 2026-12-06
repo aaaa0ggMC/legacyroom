@@ -8,7 +8,7 @@ public enum LevelId {
     LEVEL_1("level_1", "level_1_habitable", 65, false, 0.42f, 0.45f, 0.49f, 0.036f, 0.08f),
     LEVEL_2("level_2", "level_2_pipes", 65, false, 0.23f, 0.11f, 0.09f, 0.068f, 0.04f),
     LEVEL_37("level_37", "level_37_poolrooms", 66, true, 0.65f, 0.87f, 0.88f, 0.024f, 0.20f),
-    LEVEL_4("level_4", "level_4_office", 65, false, 0.60f, 0.64f, 0.67f, 0.028f, 0.14f),
+    LEVEL_4("level_4", "level_4_office", 65, true, 0.60f, 0.64f, 0.67f, 0.028f, 0.14f),
     LEVEL_5("level_5", "level_5_hotel", 65, false, 0.29f, 0.15f, 0.11f, 0.046f, 0.07f),
     LEVEL_94("level_94", "level_94_motion", 72, true, 0.62f, 0.85f, 1.00f, 0.015f, 0.18f),
     LEVEL_11("level_11", "level_11_neon_city", 66, true, 0.08f, 0.05f, 0.16f, 0.018f, 0.09f);
