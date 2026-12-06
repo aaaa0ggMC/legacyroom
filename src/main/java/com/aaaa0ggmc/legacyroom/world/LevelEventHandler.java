@@ -28,7 +28,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = LegacyRoomMod.MODID)
 public final class LevelEventHandler {
 
-    private static final UUID BLACKOUT_SPEED = UUID.fromString("6f0c1a22-91b4-4c55-9a10-legacyroom01");
+    private static final UUID BLACKOUT_SPEED = UUID.fromString("6f0c1a22-91b4-4c55-9a10-1e6ac7000001");
     private static final AttributeModifier BLACKOUT_BOOST =
             new AttributeModifier(BLACKOUT_SPEED, "legacyroom.level1_blackout", 0.35D, 2).setSaved(false);
 
