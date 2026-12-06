@@ -336,7 +336,7 @@
     {
       "op": "set",
       "pos": [
-        4,
+        3,
         12,
         6
       ],
@@ -345,7 +345,7 @@
     {
       "op": "set",
       "pos": [
-        4,
+        3,
         12,
         9
       ],
@@ -354,7 +354,7 @@
     {
       "op": "set",
       "pos": [
-        11,
+        12,
         12,
         6
       ],
@@ -363,7 +363,7 @@
     {
       "op": "set",
       "pos": [
-        11,
+        12,
         12,
         9
       ],
@@ -372,20 +372,22 @@
     {
       "op": "set",
       "pos": [
-        4,
+        3,
         12,
         5
       ],
-      "block": "pool_handrail"
+      "block": "pool_handrail",
+      "facing": "NORTH"
     },
     {
       "op": "set",
       "pos": [
-        11,
+        12,
         12,
         10
       ],
-      "block": "pool_handrail"
+      "block": "pool_handrail",
+      "facing": "NORTH"
     },
     {
       "op": "column",
@@ -400,7 +402,7 @@
       "x": 3,
       "z": 5,
       "y0": 1,
-      "y1": 4,
+      "y1": 3,
       "block": "pool_ladder"
     },
     {
@@ -408,7 +410,7 @@
       "x": 12,
       "z": 10,
       "y0": 1,
-      "y1": 4,
+      "y1": 3,
       "block": "pool_ladder"
     },
     {

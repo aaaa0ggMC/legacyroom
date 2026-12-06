@@ -253,48 +253,37 @@ public final class PoolPattern {
                     applyOp(g, oe.getAsJsonObject());
                 }
             }
-            // Post-pass: auto-orient every pool_ladder to hug its nearest adjacent solid wall & auto-waterlog!
-            orientLadders(g);
+            // Post-pass: enforce wall-hugging ladders (strip freestanding midair rungs), solid-backed
+            // edge-aligned handrails, and dry-prop floor support universally across every pattern!
+            sanitizeAndOrientProps(g);
             baked = g;
             return g;
         }
     }
 
-    private void orientLadders(IBlockState[][][] g) {
-        // First pass: resolve facing (hugging nearest solid wall, or inheriting from vertical ladder stack)
+    private void sanitizeAndOrientProps(IBlockState[][][] g) {
+        // Pass 1: Remove any freestanding ladder voxel lacking a solid wall directly behind it,
+        //         and orient remaining wall-mounted ladders + compute DRY/SURFACE/SUBMERGED waterlogging.
         for (int x = 0; x < sx; x++) {
             for (int z = 0; z < sz; z++) {
-                EnumFacing stackFacing = null;
                 for (int y = 0; y < sy; y++) {
                     Block blk = g[x][y][z].getBlock();
                     if (!(blk instanceof BlockPoolLadder)) {
-                        stackFacing = null;
                         continue;
                     }
                     EnumFacing facing = findWallFacing(g, x, y, z);
-                    if (facing != null) {
-                        stackFacing = facing;
-                    } else if (stackFacing != null) {
-                        facing = stackFacing;
-                    } else {
-                        // Look upward in the same column for a wall-mounted segment
-                        for (int uy = y + 1; uy < sy && g[x][uy][z].getBlock() instanceof BlockPoolLadder; uy++) {
-                            EnumFacing uf = findWallFacing(g, x, uy, z);
-                            if (uf != null) {
-                                facing = uf;
-                                stackFacing = uf;
-                                break;
-                            }
-                        }
-                        if (facing == null) {
-                            facing = fallbackBoundaryFacing(x, z);
-                        }
+                    if (facing == null) {
+                        // Never allow freestanding ladders poking into empty air or standing in midair!
+                        g[x][y][z] = isAdjacentWater(g, x, y, z) && !isAirAboveOrSide(g, x, y, z)
+                                ? Blocks.WATER.getDefaultState() : Blocks.AIR.getDefaultState();
+                        continue;
                     }
                     boolean wet = isAdjacentWater(g, x, y, z);
                     BlockPoolLadder.WaterMode mode = BlockPoolLadder.WaterMode.DRY;
                     if (wet) {
                         boolean aboveWet = isWater(g, x, y + 1, z)
                                 || (y + 1 < sy && g[x][y + 1][z].getBlock() instanceof BlockPoolLadder
+                                    && findWallFacing(g, x, y + 1, z) != null
                                     && isAdjacentWater(g, x, y + 1, z));
                         mode = aboveWet ? BlockPoolLadder.WaterMode.SUBMERGED : BlockPoolLadder.WaterMode.SURFACE;
                     }
@@ -302,6 +291,57 @@ public final class PoolPattern {
                 }
             }
         }
+
+        // Pass 2: Enforce solid floor support for handrails & dry props, and align handrails ALONG pool/drop edges
+        //         (pool_handrail base NORTH runs along Z; EAST runs along X).
+        for (int x = 0; x < sx; x++) {
+            for (int y = 0; y < sy; y++) {
+                for (int z = 0; z < sz; z++) {
+                    Block blk = g[x][y][z].getBlock();
+                    if (blk == ModBlocks.POOL_HANDRAIL) {
+                        if (y == 0 || !isSolid(g, x, y - 1, z)) {
+                            g[x][y][z] = Blocks.AIR.getDefaultState();
+                            continue;
+                        }
+                        boolean edgeZ = isDropOrWater(g, x, y - 1, z - 1) || isDropOrWater(g, x, y - 1, z + 1);
+                        boolean edgeX = isDropOrWater(g, x - 1, y - 1, z) || isDropOrWater(g, x + 1, y - 1, z);
+                        if (edgeZ && !edgeX) {
+                            // Pool/drop lies to North or South -> edge runs East-West -> rail bar runs along X (EAST)
+                            g[x][y][z] = BlockDirectionalShaped.withFacing(blk, EnumFacing.EAST);
+                        } else if (edgeX && !edgeZ) {
+                            // Pool/drop lies to West or East -> edge runs North-South -> rail bar runs along Z (NORTH)
+                            g[x][y][z] = BlockDirectionalShaped.withFacing(blk, EnumFacing.NORTH);
+                        }
+                    } else if (isDryFloorProp(blk)) {
+                        if (y == 0 || !isSolid(g, x, y - 1, z)) {
+                            g[x][y][z] = Blocks.AIR.getDefaultState();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean isDropOrWater(IBlockState[][][] g, int x, int y, int z) {
+        if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return false;
+        IBlockState s = g[x][y][z];
+        return s.getMaterial() == Material.WATER || s.getMaterial() == Material.AIR;
+    }
+
+    private boolean isAirAboveOrSide(IBlockState[][][] g, int x, int y, int z) {
+        return isAir(g, x + 1, y, z) || isAir(g, x - 1, y, z)
+                || isAir(g, x, y, z + 1) || isAir(g, x, y, z - 1);
+    }
+
+    private boolean isAir(IBlockState[][][] g, int x, int y, int z) {
+        if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return true;
+        return g[x][y][z].getMaterial() == Material.AIR;
+    }
+
+    private static boolean isDryFloorProp(Block b) {
+        return b == ModBlocks.POOL_LOUNGER || b == ModBlocks.POOL_STEP_BENCH
+                || b == ModBlocks.POOL_UMBRELLA || b == ModBlocks.POOL_SHOWER
+                || b == ModBlocks.DIVING_BOARD || b == ModBlocks.SUPPLY_CRATE;
     }
 
     private EnumFacing findWallFacing(IBlockState[][][] g, int x, int y, int z) {
@@ -310,13 +350,6 @@ public final class PoolPattern {
         if (isSolid(g, x, y, z - 1)) return EnumFacing.SOUTH;
         if (isSolid(g, x + 1, y, z)) return EnumFacing.WEST;
         return null;
-    }
-
-    private EnumFacing fallbackBoundaryFacing(int x, int z) {
-        if (x == 0) return EnumFacing.EAST;
-        if (x == sx - 1) return EnumFacing.WEST;
-        if (z == 0) return EnumFacing.SOUTH;
-        return EnumFacing.NORTH;
     }
 
     private boolean isAdjacentWater(IBlockState[][][] g, int x, int y, int z) {

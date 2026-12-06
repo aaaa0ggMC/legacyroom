@@ -358,10 +358,23 @@ def validate_pattern(path):
                                 errors.append(f"connector[{ci}] blocked at ({tx},{py+dy},{tz}) by '{b}'")
                                 break
 
-    # 2. Water containment check: no water block may hang directly over air!
+    # 2. Strict containment & structural sanity checks:
+    #    - no water hanging over air OR leaking horizontally into interior air (no stepped waterfalls!)
+    #    - no freestanding ladders without an adjacent solid wall
+    #    - no handrails or dry floor props floating over air or water
     hanging_water = 0
+    open_side_water = 0
+    freestanding_ladders = 0
+    floating_props = 0
     water_count = 0
     solid_count = 0
+    non_wall = {
+        "air", "water", "pool_ladder", "pool_handrail", "pool_lounger", "diving_board",
+        "pool_buoy_ring", "pool_lane_rope", "pool_shower", "pool_step_bench", "pool_umbrella", "skylight_glass"
+    }
+    dry_props = {
+        "pool_handrail", "pool_lounger", "diving_board", "pool_shower", "pool_step_bench", "pool_umbrella", "supply_crate"
+    }
     for x in range(sx):
         for y in range(sy):
             for z in range(sz_d):
@@ -370,10 +383,31 @@ def validate_pattern(path):
                     water_count += 1
                     if y == 0 or grid[x][y - 1][z] == "air":
                         hanging_water += 1
+                    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        nx, nz = x + dx, z + dz
+                        if 0 <= nx < sx and 0 <= nz < sz_d and grid[nx][y][nz] == "air":
+                            open_side_water += 1
+                            break
                 elif b != "air":
                     solid_count += 1
+                    if b == "pool_ladder":
+                        has_w = any(
+                            0 <= x + dx < sx and 0 <= z + dz < sz_d and grid[x + dx][y][z + dz] not in non_wall
+                            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                        )
+                        if not has_w:
+                            freestanding_ladders += 1
+                    elif b in dry_props:
+                        if y == 0 or grid[x][y - 1][z] in ("air", "water"):
+                            floating_props += 1
     if hanging_water > 0:
         errors.append(f"Water leaks/hangs over air at {hanging_water} voxels (must have tile/water underneath!)")
+    if open_side_water > 0:
+        errors.append(f"Water touches interior air horizontally at {open_side_water} voxels (uncurbed pool or stepped waterfall!)")
+    if freestanding_ladders > 0:
+        errors.append(f"Freestanding ladders without adjacent solid wall at {freestanding_ladders} voxels")
+    if floating_props > 0:
+        errors.append(f"Handrails/dry props floating over air or water at {floating_props} voxels")
     if solid_count == 0:
         errors.append("Pattern has 0 solid blocks")
 

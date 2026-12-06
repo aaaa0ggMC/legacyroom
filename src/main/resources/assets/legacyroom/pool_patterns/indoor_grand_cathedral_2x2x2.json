@@ -803,38 +803,6 @@
       "block": "R"
     },
     {
-      "op": "column",
-      "x": 5,
-      "z": 8,
-      "y0": 1,
-      "y1": 2,
-      "block": "pool_ladder"
-    },
-    {
-      "op": "column",
-      "x": 26,
-      "z": 23,
-      "y0": 1,
-      "y1": 2,
-      "block": "pool_ladder"
-    },
-    {
-      "op": "column",
-      "x": 8,
-      "z": 5,
-      "y0": 1,
-      "y1": 2,
-      "block": "pool_ladder"
-    },
-    {
-      "op": "column",
-      "x": 23,
-      "z": 26,
-      "y0": 1,
-      "y1": 2,
-      "block": "pool_ladder"
-    },
-    {
       "op": "line",
       "from": [
         6,
