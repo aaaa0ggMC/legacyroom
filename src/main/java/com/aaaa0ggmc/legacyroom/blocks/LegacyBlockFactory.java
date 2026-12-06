@@ -50,14 +50,14 @@ public final class LegacyBlockFactory {
         ModBlocks.HOT_GRATE = track(new BlockHotGrate("hot_grate"));
         ModBlocks.HAZARD_DOOR = track(base("hazard_door", Material.IRON, SoundType.METAL, 5.0f, 0.1f));
 
-        ModBlocks.POOL_TILE_WHITE = track(new BlockBase("pool_tile_white", Material.ROCK, SoundType.STONE, 2.5f, 0.2f, ModItems.POOL_SHARD, 0.08f));
-        ModBlocks.POOL_TILE_CYAN = track(new BlockBase("pool_tile_cyan", Material.ROCK, SoundType.STONE, 2.5f, 0.25f, ModItems.POOL_SHARD, 0.08f));
-        ModBlocks.POOL_TILE_DEEP = track(new BlockBase("pool_tile_deep", Material.ROCK, SoundType.STONE, 3.0f, 0.0f, ModItems.POOL_SHARD, 0.06f));
+        ModBlocks.POOL_TILE_WHITE = track(new BlockBase("pool_tile_white", Material.ROCK, SoundType.STONE, 2.5f, 0.0f, ModItems.POOL_SHARD, 0.08f));
+        ModBlocks.POOL_TILE_CYAN = track(new BlockBase("pool_tile_cyan", Material.ROCK, SoundType.STONE, 2.5f, 0.87f, ModItems.POOL_SHARD, 0.08f));
+        ModBlocks.POOL_TILE_DEEP = track(new BlockBase("pool_tile_deep", Material.ROCK, SoundType.STONE, 3.0f, 0.60f, ModItems.POOL_SHARD, 0.06f));
         ModBlocks.SKYLIGHT_GLASS = track(new BlockBackroomsGlass("skylight_glass", 1.5f, 1.0f));
-        ModBlocks.POOL_TILE_MOSAIC = track(new BlockBase("pool_tile_mosaic", Material.ROCK, SoundType.STONE, 2.5f, 0.3f, ModItems.POOL_SHARD, 0.06f));
+        ModBlocks.POOL_TILE_MOSAIC = track(new BlockBase("pool_tile_mosaic", Material.ROCK, SoundType.STONE, 2.5f, 0.80f, ModItems.POOL_SHARD, 0.06f));
         ModBlocks.POOL_DRAIN = track(new BlockPoolDrain("pool_drain"));
         ModBlocks.POOL_LADDER = track(new BlockPoolLadder("pool_ladder"));
-        ModBlocks.TILE_PILLAR = track(base("tile_pillar", Material.ROCK, SoundType.STONE, 3.0f, 0.15f));
+        ModBlocks.TILE_PILLAR = track(base("tile_pillar", Material.ROCK, SoundType.STONE, 3.0f, 0.0f));
         ModBlocks.DARK_POOL_TILE = track(new BlockBase("dark_pool_tile", Material.ROCK, SoundType.STONE, 3.0f, 0.0f, ModItems.POOL_SHARD, 0.04f));
         ModBlocks.POOL_LOUNGER = track(new BlockDirectionalShaped("pool_lounger", Material.WOOD, SoundType.WOOD, 1.5f, 0.0f,
                 new net.minecraft.util.math.AxisAlignedBB(0.125D, 0.0D, 0.0D, 0.875D, 0.625D, 1.0D)));
