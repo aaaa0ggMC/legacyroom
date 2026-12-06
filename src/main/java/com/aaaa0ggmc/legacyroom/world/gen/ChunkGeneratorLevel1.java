@@ -2,7 +2,6 @@ package com.aaaa0ggmc.legacyroom.world.gen;
 
 import com.aaaa0ggmc.legacyroom.blocks.BlockMarchingSurface;
 import com.aaaa0ggmc.legacyroom.init.ModBlocks;
-import com.aaaa0ggmc.legacyroom.world.gen.layout.MarchingField;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
@@ -29,7 +28,6 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
     protected void buildTerrain(int chunkX, int chunkZ, ChunkPrimer primer) {
         IBlockState concrete = state(ModBlocks.INDUSTRIAL_CONCRETE);
         IBlockState floor = state(ModBlocks.CONCRETE_FLOOR);
-        IBlockState wet = state(ModBlocks.WET_CONCRETE);
         IBlockState lamp = state(ModBlocks.INDUSTRIAL_LAMP);
         IBlockState caution = state(ModBlocks.CAUTION_STRIPE);
         IBlockState shelf = state(ModBlocks.METAL_SHELVING);
@@ -62,15 +60,15 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
                 zone = macroZone(seed ^ ((story / 2) * 0x94D049BBL), wx0 + 8, wz0 + 8, 88, 4);
             }
 
-            // Floor slab + seamless Marching Squares damp puddles & oil stains
-            double puddleThresh = (zone == 2) ? 0.495 : 0.565;
+            // Floor slab (3D MarchingSurface auto-renders seamless damp puddles; flooded basements add standing water in cores)
+            BlockMarchingSurface floorSurface = ModBlocks.CONCRETE_FLOOR instanceof BlockMarchingSurface
+                    ? (BlockMarchingSurface) ModBlocks.CONCRETE_FLOOR : null;
             for (int lx = 0; lx < 16; lx++) {
                 int wx = wx0 + lx;
                 for (int lz = 0; lz < 16; lz++) {
                     int wz = wz0 + lz;
-                    int mask = MarchingField.horizontalMask(storySeed ^ 0x1A77L, wx, wz, puddleThresh, 0.035, 0.16);
-                    set(primer, lx, floorY, lz, BlockMarchingSurface.withMask(ModBlocks.CONCRETE_FLOOR, mask));
-                    if (zone == 2 && mask == 15) {
+                    set(primer, lx, floorY, lz, floor);
+                    if (zone == 2 && floorSurface != null && floorSurface.isTopCore(wx, floorY, wz)) {
                         set(primer, lx, floorY + 1, lz, WATER);
                     }
                 }

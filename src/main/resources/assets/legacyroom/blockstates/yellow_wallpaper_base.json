@@ -1,7 +1,67 @@
 {
   "variants": {
-    "normal": {
-      "model": "legacyroom:yellow_wallpaper_base"
+    "mask=0": [
+      {
+        "model": "legacyroom:yellow_wallpaper_base",
+        "weight": 4
+      },
+      {
+        "model": "legacyroom:yellow_wallpaper_base_v1",
+        "weight": 2
+      },
+      {
+        "model": "legacyroom:yellow_wallpaper_base_v2",
+        "weight": 2
+      },
+      {
+        "model": "legacyroom:yellow_wallpaper_base_v3",
+        "weight": 1
+      }
+    ],
+    "mask=1": {
+      "model": "legacyroom:yellow_wallpaper_base_m01"
+    },
+    "mask=2": {
+      "model": "legacyroom:yellow_wallpaper_base_m02"
+    },
+    "mask=3": {
+      "model": "legacyroom:yellow_wallpaper_base_m03"
+    },
+    "mask=4": {
+      "model": "legacyroom:yellow_wallpaper_base_m04"
+    },
+    "mask=5": {
+      "model": "legacyroom:yellow_wallpaper_base_m05"
+    },
+    "mask=6": {
+      "model": "legacyroom:yellow_wallpaper_base_m06"
+    },
+    "mask=7": {
+      "model": "legacyroom:yellow_wallpaper_base_m07"
+    },
+    "mask=8": {
+      "model": "legacyroom:yellow_wallpaper_base_m08"
+    },
+    "mask=9": {
+      "model": "legacyroom:yellow_wallpaper_base_m09"
+    },
+    "mask=10": {
+      "model": "legacyroom:yellow_wallpaper_base_m10"
+    },
+    "mask=11": {
+      "model": "legacyroom:yellow_wallpaper_base_m11"
+    },
+    "mask=12": {
+      "model": "legacyroom:yellow_wallpaper_base_m12"
+    },
+    "mask=13": {
+      "model": "legacyroom:yellow_wallpaper_base_m13"
+    },
+    "mask=14": {
+      "model": "legacyroom:yellow_wallpaper_base_m14"
+    },
+    "mask=15": {
+      "model": "legacyroom:yellow_wallpaper_base_m15"
     }
   }
 }

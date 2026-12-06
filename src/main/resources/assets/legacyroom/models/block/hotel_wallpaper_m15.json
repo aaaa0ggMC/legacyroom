@@ -1,0 +1,7 @@
+{
+  "parent": "legacyroom:block/marching_cube",
+  "textures": {
+    "particle": "legacyroom:blocks/hotel_wallpaper",
+    "all": "legacyroom:blocks/hotel_wallpaper_m15"
+  }
+}

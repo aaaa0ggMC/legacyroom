@@ -16,11 +16,11 @@
         "down": {
           "uv": [
             0,
-            0,
             16,
-            16
+            16,
+            0
           ],
-          "texture": "#base",
+          "texture": "#cap",
           "cullface": "down"
         },
         "up": {
@@ -30,7 +30,7 @@
             16,
             16
           ],
-          "texture": "#base",
+          "texture": "#cap",
           "cullface": "up"
         },
         "north": {

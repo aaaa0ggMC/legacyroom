@@ -1,6 +1,8 @@
 {
-  "parent": "block/cube_all",
+  "parent": "legacyroom:block/marching_ceiling",
   "textures": {
-    "all": "legacyroom:blocks/ceiling_tile_v1"
+    "particle": "legacyroom:blocks/ceiling_tile",
+    "base": "legacyroom:blocks/ceiling_tile",
+    "bottom": "legacyroom:blocks/ceiling_tile_v1"
   }
 }

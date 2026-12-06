@@ -9,7 +9,6 @@ tile.legacyroom.red_wallpaper.name=Red Wallpaper
 
 tile.legacyroom.industrial_concrete.name=Industrial Concrete
 tile.legacyroom.concrete_floor.name=Concrete Floor
-tile.legacyroom.wet_concrete.name=Wet Concrete
 tile.legacyroom.industrial_lamp.name=Industrial Lamp
 tile.legacyroom.supply_crate.name=Supply Crate
 
@@ -68,11 +67,8 @@ entity.legacyroom.faceling.name=Faceling
 entity.legacyroom.deathmoth.name=Deathmoth
 entity.legacyroom.animation.name=Animation
 entity.legacyroom.partygoer.name=Partygoer
-tile.legacyroom.stained_carpet.name=Stained Carpet
-tile.legacyroom.torn_wallpaper.name=Torn Wallpaper
 tile.legacyroom.black_pillar.name=Monolith Pillar
 tile.legacyroom.vent_grate.name=Vent Grate
-tile.legacyroom.broken_ceiling.name=Collapsed Ceiling
 tile.legacyroom.caution_stripe.name=Caution Concrete
 tile.legacyroom.metal_shelving.name=Metal Shelving
 tile.legacyroom.hanging_cable.name=Hanging Cable

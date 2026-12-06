@@ -1,15 +1,29 @@
 package com.aaaa0ggmc.legacyroom.world.gen.layout;
 
+import net.minecraft.util.EnumFacing;
+
 /**
- * Vertex-shared Marching Squares mask evaluator for seamless multi-block surface variation.
+ * Full 3D integer-lattice Marching Cubes face-mask evaluator.
  * <p>
- * Every mask bit is computed strictly from integer grid vertex coordinates shared by neighbouring blocks,
- * guaranteeing 100% continuous seams across block and chunk boundaries with zero runtime neighbour lookup cost.
+ * Every block cube {@code (wx, wy, wz)} evaluates the exact same deterministic 3D scalar field
+ * at its 8 integer corner vertices {@code (wx+{0,1}, wy+{0,1}, wz+{0,1})}, packing them into
+ * an 8-bit integer {@code cornerBits (0..255)}. Each of the 6 cube faces then extracts its own
+ * 4 corner bits into a standard 4-bit Marching Squares mask {@code 0..15}.
  * <p>
- * Bit layout (matches model UV coordinates):
+ * Because adjacent blocks across all 6 directions (±X, ±Y, ±Z) AND adjacent faces meeting at
+ * any of a cube's 12 edges (90° corners, T-junctions, 4-sided pillars, steps, wall-to-baseboard)
+ * read the exact same integer lattice vertices, continuity is mathematically guaranteed in full 3D.
+ * <p>
+ * 8-bit cube corner layout:
  * <ul>
- *   <li>Floor / Ceiling (XZ plane): bit 0 = NW (wx, wz), bit 1 = NE (wx+1, wz), bit 2 = SW (wx, wz+1), bit 3 = SE (wx+1, wz+1)</li>
- *   <li>Wall (along X or Z, vertical Y): bit 0 = Top-Left (u, y+1), bit 1 = Top-Right (u+1, y+1), bit 2 = Bot-Left (u, y), bit 3 = Bot-Right (u+1, y)</li>
+ *   <li>bit 0 (1):   (wx,   wy,   wz  ) Bottom-NW</li>
+ *   <li>bit 1 (2):   (wx+1, wy,   wz  ) Bottom-NE</li>
+ *   <li>bit 2 (4):   (wx,   wy,   wz+1) Bottom-SW</li>
+ *   <li>bit 3 (8):   (wx+1, wy,   wz+1) Bottom-SE</li>
+ *   <li>bit 4 (16):  (wx,   wy+1, wz  ) Top-NW</li>
+ *   <li>bit 5 (32):  (wx+1, wy+1, wz  ) Top-NE</li>
+ *   <li>bit 6 (64):  (wx,   wy+1, wz+1) Top-SW</li>
+ *   <li>bit 7 (128): (wx+1, wy+1, wz+1) Top-SE</li>
  * </ul>
  */
 public final class MarchingField {
@@ -18,85 +32,94 @@ public final class MarchingField {
     }
 
     /**
-     * Evaluates a 4-bit horizontal Marching Squares mask (0..15) for floor puddles, carpet stains,
-     * concrete dampness, or ceiling leak rings.
-     *
-     * @param seed       story/dimension seed
-     * @param wx         world block X
-     * @param wz         world block Z
-     * @param threshold  activation threshold in (0, 1); lower values produce larger, more connected stains
-     * @param macroScale low-frequency patch envelope frequency (e.g. 0.032)
-     * @param detailScale high-frequency organic shoreline frequency (e.g. 0.16)
+     * Evaluates all 8 corner vertices of cube {@code (wx, wy, wz)} against a continuous 3D field.
      */
-    public static int horizontalMask(long seed, int wx, int wz, double threshold,
-                                     double macroScale, double detailScale) {
-        int mask = 0;
-        if (sampleHorizontal(seed, wx, wz, macroScale, detailScale) > threshold) {
-            mask |= 1; // NW (u=0, v=0)
+    public static int cubeCornerBits(long salt, int wx, int wy, int wz, double threshold,
+                                     double macroScale, double detailScale, double yScale) {
+        int bits = 0;
+        if (sample3D(salt, wx, wy, wz, macroScale, detailScale, yScale) > threshold) {
+            bits |= 1;
         }
-        if (sampleHorizontal(seed, wx + 1, wz, macroScale, detailScale) > threshold) {
-            mask |= 2; // NE (u=1, v=0)
+        if (sample3D(salt, wx + 1, wy, wz, macroScale, detailScale, yScale) > threshold) {
+            bits |= 2;
         }
-        if (sampleHorizontal(seed, wx, wz + 1, macroScale, detailScale) > threshold) {
-            mask |= 4; // SW (u=0, v=1)
+        if (sample3D(salt, wx, wy, wz + 1, macroScale, detailScale, yScale) > threshold) {
+            bits |= 4;
         }
-        if (sampleHorizontal(seed, wx + 1, wz + 1, macroScale, detailScale) > threshold) {
-            mask |= 8; // SE (u=1, v=1)
+        if (sample3D(salt, wx + 1, wy, wz + 1, macroScale, detailScale, yScale) > threshold) {
+            bits |= 8;
         }
-        return mask;
+        if (sample3D(salt, wx, wy + 1, wz, macroScale, detailScale, yScale) > threshold) {
+            bits |= 16;
+        }
+        if (sample3D(salt, wx + 1, wy + 1, wz, macroScale, detailScale, yScale) > threshold) {
+            bits |= 32;
+        }
+        if (sample3D(salt, wx, wy + 1, wz + 1, macroScale, detailScale, yScale) > threshold) {
+            bits |= 64;
+        }
+        if (sample3D(salt, wx + 1, wy + 1, wz + 1, macroScale, detailScale, yScale) > threshold) {
+            bits |= 128;
+        }
+        return bits;
     }
 
-    private static double sampleHorizontal(long seed, int vx, int vz, double macroScale, double detailScale) {
-        double macro = BackroomsNoiseField.warpedFbm2d(seed ^ 0xA17C01L, vx, vz, macroScale, 0.45);
-        double detail = BackroomsNoiseField.warpedFbm2d(seed ^ 0xA17C02L, vx, vz, detailScale, 0.30);
-        return macro * 0.56 + detail * 0.44;
+    private static double sample3D(long salt, int vx, int vy, int vz,
+                                   double macroScale, double detailScale, double yScale) {
+        double macro = BackroomsNoiseField.noise3d(salt ^ 0xA17C01L,
+                vx * macroScale, vy * (yScale * 0.45), vz * macroScale);
+        double detail = BackroomsNoiseField.noise3d(salt ^ 0xA17C02L,
+                vx * detailScale, vy * yScale, vz * detailScale);
+        double fine = BackroomsNoiseField.noise3d(salt ^ 0xA17C03L,
+                vx * (detailScale * 2.0) + 11.3, vy * (yScale * 1.6), vz * (detailScale * 2.0) - 7.1);
+        return macro * 0.48 + detail * 0.36 + fine * 0.16;
     }
 
     /**
-     * Evaluates a 4-bit vertical wall Marching Squares mask (0..15) for multi-block torn/peeling wallpaper
-     * or water-damaged plaster. Adjacent blocks along the same wall plane and across vertical layers share
-     * exact integer vertices, producing natural ragged tears spanning multiple blocks.
-     *
-     * @param seed      story/dimension seed
-     * @param wx        world block X
-     * @param wy        world block Y
-     * @param wz        world block Z
-     * @param alongZ    true when the wall runs along the Z axis (exposed faces West/East), false along X (North/South)
-     * @param floorY    story floor Y (used for subtle rising-damp peel bias near bottom/top)
-     * @param ceilY     story ceiling Y
-     * @param threshold activation threshold in (0, 1)
+     * Extracts the 4-bit Marching Squares mask (0..15) for a specific cube face from the 8 corner bits.
+     * Bit order matches UV corners of {@code marching_cube.json}:
+     * bit 0 = (u=0, v=0), bit 1 = (u=16, v=0), bit 2 = (u=0, v=16), bit 3 = (u=16, v=16).
      */
-    public static int wallMask(long seed, int wx, int wy, int wz, boolean alongZ,
-                               int floorY, int ceilY, double threshold) {
-        int dx = alongZ ? 0 : 1;
-        int dz = alongZ ? 1 : 0;
-        int mask = 0;
-        if (sampleWall(seed, wx, wy + 1, wz, floorY, ceilY) > threshold) {
-            mask |= 1; // Top-Left  (u=0, v=0)
+    public static int faceMask(int b, EnumFacing side) {
+        switch (side) {
+            case UP:
+                // uv [0,0,16,16]: (0,0)=Top-NW(4), (16,0)=Top-NE(5), (0,16)=Top-SW(6), (16,16)=Top-SE(7)
+                return ((b >>> 4) & 1)
+                        | (((b >>> 5) & 1) << 1)
+                        | (((b >>> 6) & 1) << 2)
+                        | (((b >>> 7) & 1) << 3);
+            case DOWN:
+                // uv [0,16,16,0]: (0,0)=Bot-NW(0), (16,0)=Bot-NE(1), (0,16)=Bot-SW(2), (16,16)=Bot-SE(3)
+                return (b & 1)
+                        | (((b >>> 1) & 1) << 1)
+                        | (((b >>> 2) & 1) << 2)
+                        | (((b >>> 3) & 1) << 3);
+            case SOUTH:
+                // uv [0,0,16,16]: (0,0)=Top-SW(6), (16,0)=Top-SE(7), (0,16)=Bot-SW(2), (16,16)=Bot-SE(3)
+                return ((b >>> 6) & 1)
+                        | (((b >>> 7) & 1) << 1)
+                        | (((b >>> 2) & 1) << 2)
+                        | (((b >>> 3) & 1) << 3);
+            case NORTH:
+                // uv [16,0,0,16]: (0,0)=Top-NW(4), (16,0)=Top-NE(5), (0,16)=Bot-NW(0), (16,16)=Bot-NE(1)
+                return ((b >>> 4) & 1)
+                        | (((b >>> 5) & 1) << 1)
+                        | ((b & 1) << 2)
+                        | (((b >>> 1) & 1) << 3);
+            case WEST:
+                // uv [0,0,16,16]: (0,0)=Top-NW(4), (16,0)=Top-SW(6), (0,16)=Bot-NW(0), (16,16)=Bot-SW(2)
+                return ((b >>> 4) & 1)
+                        | (((b >>> 6) & 1) << 1)
+                        | ((b & 1) << 2)
+                        | (((b >>> 2) & 1) << 3);
+            case EAST:
+                // uv [16,0,0,16]: (0,0)=Top-NE(5), (16,0)=Top-SE(7), (0,16)=Bot-NE(1), (16,16)=Bot-SE(3)
+                return ((b >>> 5) & 1)
+                        | (((b >>> 7) & 1) << 1)
+                        | (((b >>> 1) & 1) << 2)
+                        | (((b >>> 3) & 1) << 3);
+            default:
+                return 0;
         }
-        if (sampleWall(seed, wx + dx, wy + 1, wz + dz, floorY, ceilY) > threshold) {
-            mask |= 2; // Top-Right (u=1, v=0)
-        }
-        if (sampleWall(seed, wx, wy, wz, floorY, ceilY) > threshold) {
-            mask |= 4; // Bot-Left  (u=0, v=1)
-        }
-        if (sampleWall(seed, wx + dx, wy, wz + dz, floorY, ceilY) > threshold) {
-            mask |= 8; // Bot-Right (u=1, v=1)
-        }
-        return mask;
-    }
-
-    private static double sampleWall(long seed, int vx, int vy, int vz, int floorY, int ceilY) {
-        double macro = BackroomsNoiseField.warpedFbm2d(seed ^ 0x51A101L, vx, vz, 0.030, 0.42);
-        double tear = BackroomsNoiseField.noise3d(seed ^ 0x51A102L, vx * 0.24, vy * 0.30, vz * 0.24);
-        double fine = BackroomsNoiseField.noise3d(seed ^ 0x51A103L, vx * 0.48 + 11.3, vy * 0.52, vz * 0.48 - 7.1);
-        double val = macro * 0.46 + tear * 0.38 + fine * 0.16;
-        // Slight humidity bias near damp floor skirting and near leaking ceiling edge
-        if (vy <= floorY + 2) {
-            val += 0.045;
-        } else if (vy >= ceilY - 1) {
-            val += 0.035;
-        }
-        return val;
     }
 }

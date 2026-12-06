@@ -29,16 +29,12 @@ public final class ModBlocks {
     public static Block CEILING_TILE;
     public static Block FLUORESCENT_LIGHT;
     public static Block RED_WALLPAPER;
-    public static Block STAINED_CARPET;
-    public static Block TORN_WALLPAPER;
     public static Block BLACK_PILLAR;
     public static Block VENT_GRATE;
-    public static Block BROKEN_CEILING;
 
     // Level 1 — Habitable Zone
     public static Block INDUSTRIAL_CONCRETE;
     public static Block CONCRETE_FLOOR;
-    public static Block WET_CONCRETE;
     public static Block INDUSTRIAL_LAMP;
     public static Block SUPPLY_CRATE;
     public static Block CAUTION_STRIPE;

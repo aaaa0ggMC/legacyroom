@@ -1,6 +1,7 @@
 {
-  "parent": "block/cube_all",
+  "parent": "legacyroom:block/marching_cube",
   "textures": {
+    "particle": "legacyroom:blocks/industrial_concrete",
     "all": "legacyroom:blocks/industrial_concrete"
   }
 }

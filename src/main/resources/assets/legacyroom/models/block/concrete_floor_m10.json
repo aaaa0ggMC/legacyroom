@@ -1,8 +1,7 @@
 {
-  "parent": "legacyroom:block/marching_floor",
+  "parent": "legacyroom:block/marching_cube",
   "textures": {
     "particle": "legacyroom:blocks/concrete_floor",
-    "base": "legacyroom:blocks/concrete_floor",
-    "top": "legacyroom:blocks/concrete_floor_m10"
+    "all": "legacyroom:blocks/concrete_floor_m10"
   }
 }

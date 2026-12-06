@@ -1,9 +1,7 @@
 package com.aaaa0ggmc.legacyroom.world.gen;
 
-import com.aaaa0ggmc.legacyroom.blocks.BlockMarchingSurface;
 import com.aaaa0ggmc.legacyroom.init.ModBlocks;
 import com.aaaa0ggmc.legacyroom.world.gen.layout.BackroomsNoiseField;
-import com.aaaa0ggmc.legacyroom.world.gen.layout.MarchingField;
 import com.aaaa0ggmc.legacyroom.world.gen.layout.VerticalConnectorPass;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -37,12 +35,9 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
     protected void buildTerrain(int chunkX, int chunkZ, ChunkPrimer primer) {
         IBlockState yellow = state(ModBlocks.YELLOW_WALLPAPER);
         IBlockState baseTrim = state(ModBlocks.YELLOW_WALLPAPER_BASE);
-        IBlockState torn = state(ModBlocks.TORN_WALLPAPER);
         IBlockState red = state(ModBlocks.RED_WALLPAPER);
         IBlockState carpet = state(ModBlocks.DAMP_CARPET);
-        IBlockState stain = state(ModBlocks.STAINED_CARPET);
         IBlockState tile = state(ModBlocks.CEILING_TILE);
-        IBlockState brokenCeil = state(ModBlocks.BROKEN_CEILING);
         IBlockState black = state(ModBlocks.BLACK_PILLAR);
         IBlockState lightOn = ModBlocks.FLUORESCENT_LIGHT != null
                 ? ModBlocks.FLUORESCENT_LIGHT.getStateFromMeta(0) : tile;
@@ -66,7 +61,7 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
         // Pass 1 — continuous noise field, one story at a time. No fixed fake stairs.
         for (int story = 0; story < STORIES; story++) {
             paintStory(primer, chunkX, chunkZ, wx0, wz0, story,
-                    yellow, baseTrim, torn, red, carpet, stain, tile, brokenCeil,
+                    yellow, baseTrim, red, carpet, tile,
                     black, lightOn, lightOff, crate, concrete, grate, vent);
         }
 
@@ -103,8 +98,8 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
     }
 
     private void paintStory(ChunkPrimer primer, int chunkX, int chunkZ, int wx0, int wz0, int story,
-                            IBlockState yellow, IBlockState baseTrim, IBlockState torn, IBlockState red,
-                            IBlockState carpet, IBlockState stain, IBlockState tile, IBlockState brokenCeil,
+                            IBlockState yellow, IBlockState baseTrim, IBlockState red,
+                            IBlockState carpet, IBlockState tile,
                             IBlockState black, IBlockState lightOn, IBlockState lightOff,
                             IBlockState crate, IBlockState concrete, IBlockState grate, IBlockState vent) {
         int floorY = BASE_Y + story * STORY_H;
@@ -141,7 +136,8 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
                 boolean wall = BackroomsNoiseField.isIrregularWall(storySeed, wx, wz, open);
                 boolean pillar = !wall && BackroomsNoiseField.isIrregularPillar(storySeed, wx, wz, open);
 
-                set(primer, lx, floorY, lz, floorOf(storySeed, wx, wz));
+                // Full 3D 8-corner MarchingSurface resolves puddles/leaks/peeling seamlessly on all 6 faces
+                set(primer, lx, floorY, lz, carpet);
 
                 // Clean structural slab above ceiling (floorY+7..floorY+9), with tidy maintenance ducts
                 boolean inDuct = (dx >= 10 && dx <= 12) || (dz >= 10 && dz <= 12);
@@ -155,15 +151,10 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
                 }
 
                 paintCeiling(primer, storySeed, wx, wz, lx, lz, floorY, cy, rot, redHere, inDuct,
-                        tile, brokenCeil, vent, lightOn, lightOff);
+                        tile, vent, lightOn, lightOff);
                 if (wall || pillar) {
-                    boolean wallX = BackroomsNoiseField.isIrregularWall(storySeed, wx - 1, wz, open)
-                            || BackroomsNoiseField.isIrregularWall(storySeed, wx + 1, wz, open);
-                    boolean wallZ = BackroomsNoiseField.isIrregularWall(storySeed, wx, wz - 1, open)
-                            || BackroomsNoiseField.isIrregularWall(storySeed, wx, wz + 1, open);
-                    boolean alongZ = !wallX && wallZ;
-                    paintColumn(primer, storySeed, wx, wz, lx, lz, floorY, cy, redHere, pillar, alongZ,
-                            baseTrim, black);
+                    paintColumn(primer, storySeed, wx, wz, lx, lz, floorY, cy, redHere, pillar,
+                            yellow, baseTrim, red, black);
                 } else {
                     maybeAccent(primer, storySeed, chunkX, chunkZ, wx, wz, lx, lz, floorY, cy,
                             open, rot, redHere, black, crate);
@@ -186,30 +177,16 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
         return mixed > 1.0 ? 1.0 : mixed;
     }
 
-    private static IBlockState floorOf(long storySeed, int wx, int wz) {
-        int mask = MarchingField.horizontalMask(storySeed ^ 0x57A1L, wx, wz, 0.560, 0.032, 0.15);
-        return BlockMarchingSurface.withMask(ModBlocks.DAMP_CARPET, mask);
-    }
-
     private void paintCeiling(ChunkPrimer primer, long storySeed, int wx, int wz, int lx, int lz,
                               int floorY, int ceilY, double decay, boolean red, boolean inDuct,
-                              IBlockState tile, IBlockState brokenCeil, IBlockState vent,
+                              IBlockState tile, IBlockState vent,
                               IBlockState lightOn, IBlockState lightOff) {
         if (inDuct && (Math.floorMod(wx, 12) == 11 && Math.floorMod(wz, 12) == 11)) {
             set(primer, lx, ceilY, lz, vent);
             return;
         }
         IBlockState lamp = lampAt(storySeed, wx, wz, decay, red, tile, lightOn, lightOff);
-        if (lamp != null) {
-            set(primer, lx, ceilY, lz, lamp);
-        } else {
-            int cmask = MarchingField.horizontalMask(storySeed ^ 0xCE17L, wx, wz, 0.575, 0.030, 0.16);
-            if (cmask == 15 && decay > 0.78 && BackroomsNoiseField.unit2(storySeed ^ 0x70A1L, wx, wz) > 0.80) {
-                set(primer, lx, ceilY, lz, brokenCeil);
-            } else {
-                set(primer, lx, ceilY, lz, BlockMarchingSurface.withMask(ModBlocks.CEILING_TILE, cmask));
-            }
-        }
+        set(primer, lx, ceilY, lz, lamp != null ? lamp : tile);
     }
 
     /**
@@ -263,26 +240,22 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
     }
 
     private void paintColumn(ChunkPrimer primer, long storySeed, int wx, int wz, int lx, int lz,
-                             int floorY, int ceilY, boolean red, boolean pillar, boolean alongZ,
-                             IBlockState baseTrim, IBlockState black) {
+                             int floorY, int ceilY, boolean red, boolean pillar,
+                             IBlockState yellow, IBlockState baseTrim, IBlockState redWall, IBlockState black) {
         if (pillar && BackroomsNoiseField.unit2(storySeed ^ 0xB1A1L, wx, wz) < 0.04
                 && lx >= 1 && lx <= 14 && lz >= 1 && lz <= 14) {
             fillColumn(primer, lx, floorY + 1, floorY + 4, lz, black);
             set(primer, lx, floorY + 4, lz, black);
             return;
         }
-        net.minecraft.block.Block wallBlock = red ? ModBlocks.RED_WALLPAPER : ModBlocks.YELLOW_WALLPAPER;
         int top = Math.min(ceilY - 1, floorY + STORY_H - 2);
-        int startY = red ? floorY + 1 : floorY + 2;
-        if (!red) {
+        if (red) {
+            fillColumn(primer, lx, floorY + 1, top, lz, redWall);
+        } else {
+            // YELLOW_WALLPAPER_BASE shares the exact 3D MarchingField salt with YELLOW_WALLPAPER,
+            // so tears flow seamlessly across the baseboard and wrap all 4 sides of pillars & 90° corners.
             set(primer, lx, floorY + 1, lz, baseTrim);
-        }
-        for (int y = startY; y <= top; y++) {
-            int mask = MarchingField.wallMask(storySeed ^ 0x70A0L, wx, y, wz, alongZ, floorY, ceilY, 0.645);
-            set(primer, lx, y, lz, BlockMarchingSurface.withMask(wallBlock, mask));
-        }
-        if (pillar && !red) {
-            set(primer, lx, top, lz, baseTrim);
+            fillColumn(primer, lx, floorY + 2, top, lz, yellow);
         }
     }
 

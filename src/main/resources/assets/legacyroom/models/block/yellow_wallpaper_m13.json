@@ -1,8 +1,7 @@
 {
-  "parent": "legacyroom:block/marching_wall",
+  "parent": "legacyroom:block/marching_cube",
   "textures": {
     "particle": "legacyroom:blocks/yellow_wallpaper",
-    "base": "legacyroom:blocks/yellow_wallpaper",
-    "side": "legacyroom:blocks/yellow_wallpaper_m13"
+    "all": "legacyroom:blocks/yellow_wallpaper_m13"
   }
 }

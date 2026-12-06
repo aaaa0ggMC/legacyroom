@@ -9,7 +9,6 @@ tile.legacyroom.red_wallpaper.name=红室壁纸
 
 tile.legacyroom.industrial_concrete.name=工业混凝土
 tile.legacyroom.concrete_floor.name=混凝土地面
-tile.legacyroom.wet_concrete.name=积水混凝土
 tile.legacyroom.industrial_lamp.name=工业顶灯
 tile.legacyroom.supply_crate.name=补给木箱
 
@@ -68,11 +67,8 @@ entity.legacyroom.faceling.name=无面灵
 entity.legacyroom.deathmoth.name=死亡飞蛾
 entity.legacyroom.animation.name=动画偶
 entity.legacyroom.partygoer.name=派对客
-tile.legacyroom.stained_carpet.name=水渍霉斑地毯
-tile.legacyroom.torn_wallpaper.name=剥落黄壁纸
 tile.legacyroom.black_pillar.name=漆黑错位柱
 tile.legacyroom.vent_grate.name=通风百叶格栅
-tile.legacyroom.broken_ceiling.name=塌陷吊顶
 tile.legacyroom.caution_stripe.name=黄黑警示混凝土
 tile.legacyroom.metal_shelving.name=仓储金属货架
 tile.legacyroom.hanging_cable.name=垂落工业电缆

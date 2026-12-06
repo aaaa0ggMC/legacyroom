@@ -1,6 +1,7 @@
 {
-  "parent": "block/cube_all",
+  "parent": "legacyroom:block/marching_cube",
   "textures": {
+    "particle": "legacyroom:blocks/damp_carpet",
     "all": "legacyroom:blocks/damp_carpet_v3"
   }
 }

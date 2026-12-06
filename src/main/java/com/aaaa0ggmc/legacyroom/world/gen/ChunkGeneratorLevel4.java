@@ -1,8 +1,6 @@
 package com.aaaa0ggmc.legacyroom.world.gen;
 
-import com.aaaa0ggmc.legacyroom.blocks.BlockMarchingSurface;
 import com.aaaa0ggmc.legacyroom.init.ModBlocks;
-import com.aaaa0ggmc.legacyroom.world.gen.layout.MarchingField;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
@@ -39,14 +37,12 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
         IBlockState light = state(ModBlocks.FLUORESCENT_LIGHT);
         IBlockState concrete = state(ModBlocks.INDUSTRIAL_CONCRETE);
         IBlockState floor = state(ModBlocks.CONCRETE_FLOOR);
-        IBlockState wet = state(ModBlocks.WET_CONCRETE);
         IBlockState rain = state(ModBlocks.RAIN_WINDOW);
         IBlockState part = state(ModBlocks.OFFICE_PARTITION);
         IBlockState desk = state(ModBlocks.OFFICE_DESK);
         IBlockState crt = state(ModBlocks.CRT_MONITOR);
         IBlockState cab = state(ModBlocks.FILING_CABINET);
         IBlockState cooler = state(ModBlocks.WATER_COOLER);
-        IBlockState broken = state(ModBlocks.BROKEN_CEILING);
         IBlockState vent = state(ModBlocks.VENT_GRATE);
         IBlockState pipe = state(ModBlocks.STEAM_PIPE);
         IBlockState ladder = state(ModBlocks.IRON_LADDER);
@@ -87,9 +83,7 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
                             set(primer, lx, floorY + 3, lz, rain);
                         }
                     } else if (!core) {
-                        int cmask = MarchingField.horizontalMask(s ^ (story * 0x4C1L), wx, wz, 0.575, 0.032, 0.16);
-                        set(primer, lx, ceil, lz, (empty && cmask == 15) ? broken
-                                : BlockMarchingSurface.withMask(ModBlocks.CEILING_TILE, cmask));
+                        set(primer, lx, ceil, lz, tile);
                         if (!empty && (lx & 3) == 1 && (lz & 3) == 1) {
                             set(primer, lx, ceil, lz, light);
                         }
@@ -102,8 +96,7 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
                     }
                 }
 
-                int roofMask = MarchingField.horizontalMask(s ^ 0x4F00L, wx, wz, 0.495, 0.036, 0.16);
-                set(primer, lx, roofY, lz, BlockMarchingSurface.withMask(ModBlocks.CONCRETE_FLOOR, roofMask));
+                set(primer, lx, roofY, lz, floor);
                 if (!core && (localX <= 1 || localX >= 30 || localZ <= 1 || localZ >= 30)) {
                     set(primer, lx, roofY + 1, lz, (localX + localZ) % 2 == 0 ? concrete : wall);
                 }

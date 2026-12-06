@@ -1,0 +1,7 @@
+{
+  "parent": "legacyroom:block/marching_cube",
+  "textures": {
+    "particle": "legacyroom:blocks/office_wall",
+    "all": "legacyroom:blocks/office_wall_m15"
+  }
+}

@@ -1,7 +1,67 @@
 {
   "variants": {
-    "normal": {
-      "model": "legacyroom:hotel_wallpaper"
+    "mask=0": [
+      {
+        "model": "legacyroom:hotel_wallpaper",
+        "weight": 4
+      },
+      {
+        "model": "legacyroom:hotel_wallpaper_v1",
+        "weight": 2
+      },
+      {
+        "model": "legacyroom:hotel_wallpaper_v2",
+        "weight": 2
+      },
+      {
+        "model": "legacyroom:hotel_wallpaper_v3",
+        "weight": 1
+      }
+    ],
+    "mask=1": {
+      "model": "legacyroom:hotel_wallpaper_m01"
+    },
+    "mask=2": {
+      "model": "legacyroom:hotel_wallpaper_m02"
+    },
+    "mask=3": {
+      "model": "legacyroom:hotel_wallpaper_m03"
+    },
+    "mask=4": {
+      "model": "legacyroom:hotel_wallpaper_m04"
+    },
+    "mask=5": {
+      "model": "legacyroom:hotel_wallpaper_m05"
+    },
+    "mask=6": {
+      "model": "legacyroom:hotel_wallpaper_m06"
+    },
+    "mask=7": {
+      "model": "legacyroom:hotel_wallpaper_m07"
+    },
+    "mask=8": {
+      "model": "legacyroom:hotel_wallpaper_m08"
+    },
+    "mask=9": {
+      "model": "legacyroom:hotel_wallpaper_m09"
+    },
+    "mask=10": {
+      "model": "legacyroom:hotel_wallpaper_m10"
+    },
+    "mask=11": {
+      "model": "legacyroom:hotel_wallpaper_m11"
+    },
+    "mask=12": {
+      "model": "legacyroom:hotel_wallpaper_m12"
+    },
+    "mask=13": {
+      "model": "legacyroom:hotel_wallpaper_m13"
+    },
+    "mask=14": {
+      "model": "legacyroom:hotel_wallpaper_m14"
+    },
+    "mask=15": {
+      "model": "legacyroom:hotel_wallpaper_m15"
     }
   }
 }
