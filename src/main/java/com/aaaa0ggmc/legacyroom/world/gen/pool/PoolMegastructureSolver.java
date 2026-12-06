@@ -571,9 +571,11 @@ public final class PoolMegastructureSolver {
         if (gx < 0 || gy < 0 || gz < 0 || gx + pat.gx > 4 || gy + pat.gy > TOTAL_LAYERS || gz + pat.gz > 4) {
             return false;
         }
+        // Keep indoor enclosed staircases strictly below topStory so 100% of every island's
+        // top layer is crowned by rich sunlit open-sky rooftop patterns (ZERO bald flat roofs!).
         for (int x = gx; x < gx + pat.gx; x++) {
             for (int z = gz; z < gz + pat.gz; z++) {
-                if (topStory[x][z] < 0 || gy < bottomStory[x][z] || gy + pat.gy > topStory[x][z] + 1) {
+                if (topStory[x][z] < 0 || gy < bottomStory[x][z] || gy + pat.gy > topStory[x][z]) {
                     return false;
                 }
                 for (int y = gy; y < gy + pat.gy; y++) {
