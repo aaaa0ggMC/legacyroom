@@ -2,18 +2,22 @@ package com.aaaa0ggmc.legacyroom.blocks;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
-import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
@@ -24,41 +28,21 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import javax.annotation.Nullable;
 
 /**
- * Wall-hugging, directional, waterloggable 3D metal ladder (stainless pool ladder & industrial iron ladder).
+ * Wall-hugging, directional, shader-native waterloggable 3D metal ladder.
  * <p>
  * - Hugs the attached wall flush (base NORTH facing mounts against the SOUTH +Z wall).
- * - Automatically snaps to an adjacent solid wall (or inherits from the ladder segment directly below/above)
- *   so ladders placed by any world generator or player always sit flush against walls.
- * - Automatically transitions between DRY, SURFACE (top water plane aligned at y=14.22/16), and SUBMERGED
- *   (deep underwater with no artificial horizontal seam) when adjacent to water.
- * - Actively assists climbing on forward/horizontal input even while emerging from water.
+ * - Automatically snaps to an adjacent solid wall across all dimensions.
+ * - Shader-native MC 1.12.2 waterlogging: declares {@link BlockLiquid#LEVEL} (always 0) and
+ *   returns {@link Material#WATER} when {@code WATERLOGGED} is true, so adjacent {@code minecraft:water}
+ *   hides its side walls cleanly ({@code BlockLiquid.shouldSideBeRendered}) and keeps flat height
+ *   ({@code BlockFluidRenderer.getFluidHeight}) with ZERO fake plastic water plate and full shader
+ *   compatibility on both OptiFine and Actinium/Iris.
  */
 public class BlockPoolLadder extends BlockCrossDeco {
 
-    public enum WaterMode implements IStringSerializable {
-        DRY("dry"),
-        SURFACE("surface"),
-        SUBMERGED("submerged");
-
-        private final String name;
-
-        WaterMode(String name) {
-            this.name = name;
-        }
-
-        @Override
-        public String getName() {
-            return name;
-        }
-
-        public static WaterMode byOrdinal(int ord) {
-            WaterMode[] vals = values();
-            return (ord >= 0 && ord < vals.length) ? vals[ord] : DRY;
-        }
-    }
-
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
-    public static final PropertyEnum<WaterMode> WATER = PropertyEnum.create("water", WaterMode.class);
+    public static final PropertyBool WATERLOGGED = PropertyBool.create("waterlogged");
+    public static final PropertyInteger LEVEL = BlockLiquid.LEVEL;
 
     // Base NORTH facing = ladder hugs SOUTH (+Z) wall; rotated CW for EAST/SOUTH/WEST
     private static final AxisAlignedBB BOX_NORTH = new AxisAlignedBB(0.125D, 0.0D, 0.75D, 0.875D, 1.0D, 1.0D);
@@ -70,39 +54,66 @@ public class BlockPoolLadder extends BlockCrossDeco {
         super(name, Material.IRON, SoundType.METAL, 3.0f, 0.0f, true);
         setDefaultState(blockState.getBaseState()
                 .withProperty(FACING, EnumFacing.NORTH)
-                .withProperty(WATER, WaterMode.DRY));
+                .withProperty(WATERLOGGED, false)
+                .withProperty(LEVEL, 0));
     }
 
     public static IBlockState withState(Block block, EnumFacing facing, boolean waterlogged) {
-        return withState(block, facing, waterlogged ? WaterMode.SURFACE : WaterMode.DRY);
-    }
-
-    public static IBlockState withState(Block block, EnumFacing facing, WaterMode water) {
         if (block instanceof BlockPoolLadder) {
             EnumFacing h = (facing != null && facing.getAxis().isHorizontal()) ? facing : EnumFacing.NORTH;
-            WaterMode w = water != null ? water : WaterMode.DRY;
             return block.getDefaultState()
                     .withProperty(FACING, h)
-                    .withProperty(WATER, w);
+                    .withProperty(WATERLOGGED, waterlogged)
+                    .withProperty(LEVEL, 0);
         }
         return block != null ? block.getDefaultState() : net.minecraft.init.Blocks.AIR.getDefaultState();
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, WATER);
+        return new BlockStateContainer(this, FACING, WATERLOGGED, LEVEL);
     }
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
         return getDefaultState()
                 .withProperty(FACING, EnumFacing.byHorizontalIndex(meta & 3))
-                .withProperty(WATER, WaterMode.byOrdinal((meta >>> 2) & 3));
+                .withProperty(WATERLOGGED, (meta & 4) != 0)
+                .withProperty(LEVEL, 0);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return (state.getValue(FACING).getHorizontalIndex() & 3) | ((state.getValue(WATER).ordinal() & 3) << 2);
+        return (state.getValue(FACING).getHorizontalIndex() & 3) | (state.getValue(WATERLOGGED) ? 4 : 0);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public Material getMaterial(IBlockState state) {
+        return state.getValue(WATERLOGGED) ? Material.WATER : Material.IRON;
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+                                    EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        // Prevent empty bucket from scooping a waterlogged ladder block into air
+        ItemStack held = player.getHeldItem(hand);
+        if (!held.isEmpty() && held.getItem() == Items.BUCKET && state.getValue(WATERLOGGED)) {
+            return true;
+        }
+        return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        super.neighborChanged(state, world, pos, blockIn, fromPos);
+        if (!world.isRemote) {
+            boolean wet = hasAdjacentWater(world, pos);
+            if (wet != state.getValue(WATERLOGGED)) {
+                world.setBlockState(pos, state.withProperty(WATERLOGGED, wet), 2);
+            }
+        }
     }
 
     @Override
@@ -116,16 +127,19 @@ public class BlockPoolLadder extends BlockCrossDeco {
             EnumFacing preferred = placer.getHorizontalFacing().getOpposite();
             facing = resolveWallFacing(world, pos, preferred);
         }
-        WaterMode water = computeWaterMode(world, pos, WaterMode.DRY);
-        return getDefaultState().withProperty(FACING, facing).withProperty(WATER, water);
+        boolean wet = hasAdjacentWater(world, pos);
+        return getDefaultState()
+                .withProperty(FACING, facing)
+                .withProperty(WATERLOGGED, wet)
+                .withProperty(LEVEL, 0);
     }
 
     @Override
     public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
         EnumFacing facing = resolveWallFacing(world, pos, state.getValue(FACING));
-        WaterMode water = computeWaterMode(world, pos, state.getValue(WATER));
-        if (facing != state.getValue(FACING) || water != state.getValue(WATER)) {
-            return state.withProperty(FACING, facing).withProperty(WATER, water);
+        boolean wet = state.getValue(WATERLOGGED) || hasAdjacentWater(world, pos);
+        if (facing != state.getValue(FACING) || wet != state.getValue(WATERLOGGED)) {
+            return state.withProperty(FACING, facing).withProperty(WATERLOGGED, wet);
         }
         return state;
     }
@@ -141,7 +155,6 @@ public class BlockPoolLadder extends BlockCrossDeco {
         if (direct != null) {
             return direct;
         }
-        // Inherit wall direction from ladder segment immediately below (e.g., pool rim exit rail) or above
         BlockPos down = pos.down();
         if (world.getBlockState(down).getBlock() instanceof BlockPoolLadder) {
             EnumFacing belowWall = findDirectWall(world, down);
@@ -175,34 +188,15 @@ public class BlockPoolLadder extends BlockCrossDeco {
         return s.getMaterial().isSolid() && s.isOpaqueCube();
     }
 
-    private static WaterMode computeWaterMode(IBlockAccess world, BlockPos pos, WaterMode stored) {
-        if (world == null || pos == null) {
-            return stored;
-        }
-        boolean wetHere = stored != WaterMode.DRY || hasAdjacentWater(world, pos);
-        if (!wetHere) {
-            return WaterMode.DRY;
-        }
-        IBlockState above = world.getBlockState(pos.up());
-        if (above.getMaterial() == Material.WATER) {
-            return WaterMode.SUBMERGED;
-        }
-        if (above.getBlock() instanceof BlockPoolLadder) {
-            boolean aboveWet = above.getValue(WATER) != WaterMode.DRY || hasAdjacentWater(world, pos.up());
-            if (aboveWet) {
-                return WaterMode.SUBMERGED;
-            }
-        }
-        return WaterMode.SURFACE;
-    }
-
     private static boolean hasAdjacentWater(IBlockAccess world, BlockPos pos) {
         for (EnumFacing dir : EnumFacing.HORIZONTALS) {
-            if (world.getBlockState(pos.offset(dir)).getMaterial() == Material.WATER) {
+            IBlockState nb = world.getBlockState(pos.offset(dir));
+            if (nb.getMaterial() == Material.WATER && !(nb.getBlock() instanceof BlockPoolLadder)) {
                 return true;
             }
         }
-        return world.getBlockState(pos.up()).getMaterial() == Material.WATER;
+        IBlockState up = world.getBlockState(pos.up());
+        return up.getMaterial() == Material.WATER && !(up.getBlock() instanceof BlockPoolLadder);
     }
 
     @Override
@@ -230,8 +224,8 @@ public class BlockPoolLadder extends BlockCrossDeco {
     @Override
     @SideOnly(Side.CLIENT)
     public BlockRenderLayer getRenderLayer() {
-        // TRANSLUCENT allows both crisp metallic rungs and seamless waterlogged pool fill in a single pass
-        return BlockRenderLayer.TRANSLUCENT;
+        // CUTOUT gives crisp shader shadows & metallic speculars with zero fake translucent water sheets!
+        return BlockRenderLayer.CUTOUT;
     }
 
     @Override

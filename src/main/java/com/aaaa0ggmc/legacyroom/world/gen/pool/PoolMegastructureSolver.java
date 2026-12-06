@@ -10,27 +10,59 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Dramatic multi-level terraced 3D Poolrooms megastructure packing solver over 4x4 chunk (64x64) regions.
+ * Floating Megastructure Island Archipelago solver for Level 37 (Poolrooms).
  * <p>
- * Uses continuous world-space macro-topography with crisp architectural stepping to create bold 60-70 block
- * vertical skyline relief: deep sunken sunlit pool canyons (topStory=1..2, Y=24..34), sweeping mid-level
- * amphitheater terraces (topStory=3..5, Y=44..64), and soaring white-tiled bathhouse citadels (topStory=6..7,
- * Y=74..84 with rooftop arches/pavilions reaching Y=94+). Open-air canyons and stepped valleys between
- * taller towers are spanned by visible multi-level sky-bridges (porcelain colonnade arches, elevated
- * turquoise water aqueducts, and glazed skywalks) — ZERO dangling table legs!
+ * Sculpts large, cohesive, multi-story Poolrooms megastructure islands (~16-28 chunks each,
+ * 64x64 to 96x96 blocks) separated by real open-sky misty void channels (1-3 chunks = 16-48 blocks
+ * wide, ~32-38% open void for breathing room and monumental silhouettes).
+ * <p>
+ * Inside EVERY floating island:
+ * - A towering Belvedere Citadel Peak (topStory=6..7, Y=74..94+) for sweeping panoramic vistas over
+ *   the island, its valley, and neighboring floating islands.
+ * - A deep Sunken Sunlit Valley / Plunge Courtyard (topStory=1..2, Y=24..34) carved inside the
+ *   island's amphitheater walls.
+ * - Sculpted stepped floating-island underbellies (bottomStory=0..2) with ZERO dangling table legs
+ *   and ZERO bedrock.
+ * - Sweeping 16-block, 32-block, and 48-block arched sky-bridges (porcelain colonnade arches,
+ *   elevated glowing turquoise water aqueducts, and glazed skywalks) connecting neighboring floating
+ *   islands across open void AND bridging internal sunken valleys.
  */
 public final class PoolMegastructureSolver {
 
     public static final int REGION_CHUNKS = 4;  // 4x4 chunks = 64x64 blocks
-    public static final int MIN_TOP_STORY = 1;  // Sunken canyon rooftop at gy=1 (Y=24)
-    public static final int MAX_TOP_STORY = 7;  // Soaring citadel rooftop at gy=7 (Y=84, crowns up to Y=94)
-    public static final int TOTAL_LAYERS = 9;   // gy=0..8 (gy=8 allows stair pavilions rising out of gy=7)
-    public static final int BASE_Y = 14;        // gy=5 => Y=64 (spawn dry deck at Y=65, player stands at 66)
+    public static final int ISLAND_CELL = 8;    // 8x8 chunks = 128x128 blocks macro-archipelago cell
+    public static final int MIN_TOP_STORY = 1;  // Sunken valley rooftop at gy=1 (Y=24)
+    public static final int MAX_TOP_STORY = 7;  // Soaring Belvedere citadel peak at gy=7 (Y=84, crowns Y=94+)
+    public static final int TOTAL_LAYERS = 9;   // gy=0..8 (allows stair pavilions rising onto gy=7)
+    public static final int BASE_Y = 14;        // gy=5 => Y=64 (spawn dry arrival deck at Y=65, stand at 66)
 
     public enum BridgeStyle {
         COLONNADE_ARCH,
         AQUEDUCT_CANAL,
         GLAZED_SKYWALK
+    }
+
+    /** World-continuous vertical profile for any chunk (worldCx, worldCz). topStory < 0 means open sky/void. */
+    public static final class ColumnProfile {
+        public final int bottomStory; // -1 if open void, else 0..2
+        public final int topStory;    // -1 if open void, else 1..7 (open-sky rooftop layer)
+        public final boolean isPeak;
+        public final boolean isValley;
+
+        ColumnProfile(int bottomStory, int topStory, boolean isPeak, boolean isValley) {
+            this.bottomStory = bottomStory;
+            this.topStory = topStory;
+            this.isPeak = isPeak;
+            this.isValley = isValley;
+        }
+
+        public boolean isVoid() {
+            return topStory < 0;
+        }
+
+        public boolean hasStructureAt(int gy) {
+            return topStory >= 0 && gy >= bottomStory && gy <= topStory;
+        }
     }
 
     public static final class PlacedPattern {
@@ -51,37 +83,41 @@ public final class PoolMegastructureSolver {
         }
     }
 
-    /** Visible elevated sky-bridge spanning an open canyon or lower terrace between two taller buildings. */
+    /** Elevated sky-bridge spanning open void between floating islands OR spanning an island's sunken valley. */
     public static final class CourtyardBridge {
         public final int gx, gy, gz;
-        public final boolean alongX;     // true = connects West to East; false = connects North to South
+        public final boolean alongX;
         public final BridgeStyle style;
-        public final int spanPart;       // 0 = single-cell full span, 1 = first half of 2-cell span, 2 = second half
+        public final int spanLen;   // 1 (16 blocks), 2 (32 blocks), or 3 (48 blocks)
+        public final int spanIndex; // 0 .. spanLen - 1
 
-        CourtyardBridge(int gx, int gy, int gz, boolean alongX, BridgeStyle style, int spanPart) {
+        CourtyardBridge(int gx, int gy, int gz, boolean alongX, BridgeStyle style, int spanLen, int spanIndex) {
             this.gx = gx;
             this.gy = gy;
             this.gz = gz;
             this.alongX = alongX;
             this.style = style;
-            this.spanPart = spanPart;
+            this.spanLen = spanLen;
+            this.spanIndex = spanIndex;
         }
     }
 
     public static final class SolvedRegion {
         public final int rx, rz;
-        public final int[][] topStory;        // [4][4] gy index of open-sky rooftop terrace (1..7)
+        public final int[][] bottomStory;     // [4][4] -1 if open void, else 0..2
+        public final int[][] topStory;        // [4][4] -1 if open void, else 1..7
         public final List<PlacedPattern> placements;
         public final List<CourtyardBridge> bridges;
         public final boolean[][][] occupied;  // [4][TOTAL_LAYERS][4]
         public final boolean[][][] isRooftop; // [4][TOTAL_LAYERS][4]
         public final int[][][] ownerIndex;    // [4][TOTAL_LAYERS][4]
 
-        SolvedRegion(int rx, int rz, int[][] topStory, List<PlacedPattern> placements,
-                     List<CourtyardBridge> bridges, boolean[][][] occupied,
-                     boolean[][][] isRooftop, int[][][] ownerIndex) {
+        SolvedRegion(int rx, int rz, int[][] bottomStory, int[][] topStory,
+                     List<PlacedPattern> placements, List<CourtyardBridge> bridges,
+                     boolean[][][] occupied, boolean[][][] isRooftop, int[][][] ownerIndex) {
             this.rx = rx;
             this.rz = rz;
+            this.bottomStory = bottomStory;
             this.topStory = topStory;
             this.placements = placements;
             this.bridges = bridges;
@@ -90,6 +126,8 @@ public final class PoolMegastructureSolver {
             this.ownerIndex = ownerIndex;
         }
     }
+
+    private static final ColumnProfile VOID_PROFILE = new ColumnProfile(-1, -1, false, false);
 
     private static final Map<Long, SolvedRegion> CACHE = Collections.synchronizedMap(
             new LinkedHashMap<Long, SolvedRegion>(96, 0.75f, true) {
@@ -103,47 +141,123 @@ public final class PoolMegastructureSolver {
     }
 
     /**
-     * World-continuous architectural skyline height (in stories, 1..7) for any world chunk (worldCx, worldCz).
-     * Pure deterministic function so tall citadels, mid terraces, and deep sunlit canyons flow seamlessly
-     * across 64x64 macro-region boundaries.
+     * Pure deterministic floating-island archipelago profile for any world chunk (worldCx, worldCz).
+     * Seamless across all 64x64 region borders.
      */
-    public static int columnTopStory(long seed, int worldCx, int worldCz) {
+    public static ColumnProfile columnProfile(long seed, int worldCx, int worldCz) {
+        int baseIx = Math.floorDiv(worldCx, ISLAND_CELL);
+        int baseIz = Math.floorDiv(worldCz, ISLAND_CELL);
+
+        double bestNorm = 999.0;
+        int bestIx = 0, bestIz = 0;
+        double bestCx = 0.0, bestCz = 0.0, bestRadius = 3.0;
+
+        // Subtle organic shape distortion so islands have architectural bays & peninsulas
+        double warp = (BackroomsNoiseField.warpedFbm2d(seed ^ 0x37151AL, worldCx, worldCz, 0.22, 0.35) - 0.5) * 0.65;
+
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int ix = baseIx + dx;
+                int iz = baseIz + dz;
+                long ih = BackroomsNoiseField.hash2(seed ^ 0x37A8C1L, ix, iz);
+
+                double cx, cz, radius;
+                if (ix == 0 && iz == 0) {
+                    // Anchor spawn island squarely around (0, 0) so spawn is a grand terraced island
+                    cx = 0.6;
+                    cz = 0.4;
+                    radius = 3.65;
+                } else {
+                    double jx = 1.6 + (Math.floorMod(ih, 1000L) / 1000.0) * 4.8;
+                    double jz = 1.6 + (Math.floorMod(ih >>> 12, 1000L) / 1000.0) * 4.8;
+                    cx = ix * (double) ISLAND_CELL + jx;
+                    cz = iz * (double) ISLAND_CELL + jz;
+                    // Radius 2.85 .. 3.75 chunks => ~22..38 chunks (~80x80 to 110x110 blocks) per floating island!
+                    radius = 2.85 + (Math.floorMod(ih >>> 24, 1000L) / 1000.0) * 0.90;
+                }
+
+                double dist = Math.hypot(worldCx - cx, worldCz - cz);
+                // Mix Euclidean + Chebyshev lightly so island edges look architectural rather than circular blobs
+                double cheb = Math.max(Math.abs(worldCx - cx), Math.abs(worldCz - cz));
+                double archDist = dist * 0.72 + cheb * 0.28;
+                double norm = archDist / Math.max(1.8, radius + warp);
+                if (norm < bestNorm) {
+                    bestNorm = norm;
+                    bestIx = ix;
+                    bestIz = iz;
+                    bestCx = cx;
+                    bestCz = cz;
+                    bestRadius = radius;
+                }
+            }
+        }
+
+        // Real open-sky void channel separating floating megastructure islands!
+        if (bestNorm > 1.0 && !(worldCx == 0 && worldCz == 0)) {
+            return VOID_PROFILE;
+        }
+
         if (worldCx == 0 && worldCz == 0) {
-            return 5; // Safe sunlit mid-terrace arrival at Y=64..66
-        }
-        // Bold macro relief: towers vs sunken sunlit valleys (~5-6 chunk wavelength = ~80-96 blocks)
-        double macro = BackroomsNoiseField.warpedFbm2d(seed ^ 0x374E16L, worldCx, worldCz, 0.17, 0.42);
-        // Secondary canyon-carving ridge wave so deep open canyons slice cleanly between tall citadels
-        double canyon = BackroomsNoiseField.value2d(seed ^ 0x37CA90L, worldCx * 0.24, worldCz * 0.24);
-        // Quantized 2x2 architectural block-stepping so clusters read as crisp stepped towers & plazas
-        int bx = Math.floorDiv(worldCx, 2);
-        int bz = Math.floorDiv(worldCz, 2);
-        long bh = BackroomsNoiseField.hash2(seed ^ 0x37B10CL, bx, bz);
-        double blockStep = ((int) Math.floorMod(bh, 3L) - 1) * 0.14; // -0.14, 0, +0.14
-
-        // High-contrast S-curve pushes values toward dramatic high towers (6..7) and deep valleys (1..2)
-        double combined = macro * 0.72 + canyon * 0.28 + blockStep;
-        if (combined < 0.0) combined = 0.0;
-        if (combined > 1.0) combined = 1.0;
-        // Contrast stretch around 0.5
-        double contrasted = combined < 0.5
-                ? 0.5 * Math.pow(combined * 2.0, 1.45)
-                : 1.0 - 0.5 * Math.pow((1.0 - combined) * 2.0, 1.45);
-
-        int story = MIN_TOP_STORY + (int) Math.round(contrasted * (MAX_TOP_STORY - MIN_TOP_STORY));
-
-        // Occasional dramatic single-chunk sunken plunge plaza or corner turret accent (+/-1 story)
-        long ch = BackroomsNoiseField.hash2(seed ^ 0x37C044L, worldCx, worldCz);
-        int accent = (int) Math.floorMod(ch, 9L);
-        if (accent == 0 && story >= 4) {
-            story -= 2; // Sharp 2-story courtyard step-down for dramatic multi-level sky-bridges!
-        } else if (accent == 1 && story <= 5) {
-            story += 1; // Elevated turret terrace
+            return new ColumnProfile(0, 5, false, false); // Safe sunlit mid-terrace arrival at Y=64..66
         }
 
-        if (story < MIN_TOP_STORY) story = MIN_TOP_STORY;
-        if (story > MAX_TOP_STORY) story = MAX_TOP_STORY;
-        return story;
+        // Inside a floating megastructure island: compute its Belvedere Citadel Peak & Sunken Courtyard Valley!
+        long ih = BackroomsNoiseField.hash2(seed ^ 0x37F0CA1L, bestIx, bestIz);
+        double angle = (Math.floorMod(ih, 360L)) * (Math.PI / 180.0);
+        double peakDist = bestRadius * 0.46;
+        double valDist = bestRadius * 0.42;
+
+        double peakX = bestCx + Math.cos(angle) * peakDist;
+        double peakZ = bestCz + Math.sin(angle) * peakDist;
+        double valX = bestCx - Math.cos(angle) * valDist;
+        double valZ = bestCz - Math.sin(angle) * valDist;
+
+        double dPeak = Math.hypot(worldCx - peakX, worldCz - peakZ);
+        double dVal = Math.hypot(worldCx - valX, worldCz - valZ);
+
+        // Base terraced island profile: higher toward core (4..5), stepping down at outer rim (2..4)
+        double rimDrop = bestNorm > 0.72 ? (bestNorm - 0.72) / 0.28 : 0.0;
+        double h = 4.6 - rimDrop * 1.9;
+
+        // Subtle local architectural block stepping (+/- 0.7 story)
+        long sh = BackroomsNoiseField.hash2(seed ^ 0x3757EBL, Math.floorDiv(worldCx, 2), Math.floorDiv(worldCz, 2));
+        h += ((int) Math.floorMod(sh, 3L) - 1) * 0.55;
+
+        // Lift boldly at the island's Belvedere Citadel Peak ("站得高看得远的地方") -> story 6..7 (Y=74..94+)
+        boolean isPeak = false;
+        if (dPeak < 1.65) {
+            double k = 1.0 - (dPeak / 1.65);
+            h += k * k * 3.1;
+            if (dPeak < 1.15) isPeak = true;
+        }
+
+        // Carve dramatically down at the island's Sunken Sunlit Valley ("谷点") -> story 1..2 (Y=24..34)
+        boolean isValley = false;
+        if (dVal < 1.55) {
+            double k = 1.0 - (dVal / 1.55);
+            h -= k * k * 3.3;
+            if (dVal < 1.10) isValley = true;
+        }
+
+        int top = (int) Math.round(h);
+        if (isPeak && top < 6) top = 6;
+        if (isValley && top > 2) top = 2;
+        if (top < MIN_TOP_STORY) top = MIN_TOP_STORY;
+        if (top > MAX_TOP_STORY) top = MAX_TOP_STORY;
+
+        // Sculpted floating-island underbelly: tapers cleanly upward along the island's outer cliffs!
+        int bottom = 0;
+        if (bestNorm > 0.84) {
+            bottom = 2;
+        } else if (bestNorm > 0.64) {
+            bottom = 1;
+        }
+        // Always guarantee at least 1 full indoor story beneath every rooftop terrace
+        if (bottom > top - 1) {
+            bottom = Math.max(0, top - 1);
+        }
+
+        return new ColumnProfile(bottom, top, isPeak, isValley);
     }
 
     public static SolvedRegion getRegion(long seed, int rx, int rz) {
@@ -182,14 +296,16 @@ public final class PoolMegastructureSolver {
         int baseCx = rx * REGION_CHUNKS;
         int baseCz = rz * REGION_CHUNKS;
 
+        int[][] bottomStory = new int[4][4];
         int[][] topStory = new int[4][4];
-        int maxTopInRegion = MIN_TOP_STORY;
+        int maxTopInRegion = -1;
         for (int x = 0; x < 4; x++) {
             for (int z = 0; z < 4; z++) {
-                int ts = columnTopStory(seed, baseCx + x, baseCz + z);
-                topStory[x][z] = ts;
-                if (ts > maxTopInRegion) {
-                    maxTopInRegion = ts;
+                ColumnProfile cp = columnProfile(seed, baseCx + x, baseCz + z);
+                bottomStory[x][z] = cp.bottomStory;
+                topStory[x][z] = cp.topStory;
+                if (cp.topStory > maxTopInRegion) {
+                    maxTopInRegion = cp.topStory;
                 }
             }
         }
@@ -211,221 +327,253 @@ public final class PoolMegastructureSolver {
         List<PoolPattern> roofPool = PoolPatternRegistry.getRooftops();
         List<PoolPattern> courtPool = PoolPatternRegistry.getCourtyards();
 
-        // 1. Place guaranteed multi-story staircases connecting every occupied story transition
-        //    (including rising from top indoor story onto sunlit rooftops!)
-        if (!stairPool.isEmpty()) {
-            for (int sy = 0; sy < maxTopInRegion; sy++) {
-                long sth = BackroomsNoiseField.hash3(rseed ^ 0x57A1FL, sy, rx, rz);
-                int placed = 0;
-                for (int tries = 0; tries < 24 && placed < 1; tries++) {
-                    PoolPattern pat = pickWeighted(stairPool, sth ^ (tries * 97L), 2, 2, 2, sy);
-                    if (pat == null) break;
-                    int gx = (int) Math.floorMod(sth >>> (tries % 16), (long) (5 - pat.gx));
-                    int gz = (int) Math.floorMod(sth >>> ((tries + 5) % 16), (long) (5 - pat.gz));
-                    if (spawnRegion && gx == 0 && gz == 0 && sy + pat.gy > topStory[0][0]) {
-                        continue;
-                    }
-                    if (canPlaceStair(occ, topStory, gx, sy, gz, pat)) {
-                        place(placements, occ, roof, owner, pat, gx, sy, gz, sth ^ (tries * 31L), false);
-                        placed++;
+        if (maxTopInRegion >= MIN_TOP_STORY) {
+            // 1. Place guaranteed multi-story staircases connecting every occupied story pair (including rooftops!)
+            if (!stairPool.isEmpty()) {
+                for (int sy = 0; sy < maxTopInRegion; sy++) {
+                    long sth = BackroomsNoiseField.hash3(rseed ^ 0x57A1FL, sy, rx, rz);
+                    for (int tries = 0; tries < 24; tries++) {
+                        PoolPattern pat = pickWeighted(stairPool, sth ^ (tries * 97L), 2, 2, 2, sy);
+                        if (pat == null) break;
+                        int gx = (int) Math.floorMod(sth >>> (tries % 16), (long) (5 - pat.gx));
+                        int gz = (int) Math.floorMod(sth >>> ((tries + 5) % 16), (long) (5 - pat.gz));
+                        if (spawnRegion && gx == 0 && gz == 0 && sy + pat.gy > topStory[0][0]) {
+                            continue;
+                        }
+                        if (canPlaceStair(occ, bottomStory, topStory, gx, sy, gz, pat)) {
+                            place(placements, occ, roof, owner, pat, gx, sy, gz, sth ^ (tries * 31L), false);
+                            break;
+                        }
                     }
                 }
             }
-        }
 
-        // 2. Greedy Big-First 3D Multi-Cell & Double-Height Indoor Packing
-        int[][] multiSizes = {
-                {2, 2, 2}, {2, 2, 1}, {1, 2, 2}, {2, 1, 2}, {1, 2, 1}, {2, 1, 1}, {1, 1, 2}
-        };
-        for (int[] dim : multiSizes) {
-            List<PoolPattern> matching = filterExactSize(indoorPool, dim[0], dim[1], dim[2]);
-            if (matching.isEmpty()) continue;
-            for (int gy = 0; gy < maxTopInRegion; gy++) {
-                if (gy + dim[1] > maxTopInRegion) continue;
-                for (int gx = 0; gx <= 4 - dim[0]; gx++) {
-                    for (int gz = 0; gz <= 4 - dim[2]; gz++) {
-                        long ph = BackroomsNoiseField.hash3(rseed ^ (dim[0] * 131L + dim[1] * 17L + dim[2] * 7L), gx, gy, gz);
-                        if ((ph & 3L) != 0L && (dim[0] * dim[1] * dim[2] >= 4)) continue;
-                        if ((ph & 1L) != 0L && (dim[0] * dim[1] * dim[2] == 2)) continue;
-                        PoolPattern pat = pickWeighted(matching, ph >>> 4, dim[0], dim[1], dim[2], gy);
-                        if (pat != null && canPlaceIndoor(occ, topStory, gx, gy, gz, pat)) {
+            // 2. Greedy Big-First 3D Multi-Cell & Double-Height Indoor Packing inside each island
+            int[][] multiSizes = {
+                    {2, 2, 2}, {2, 2, 1}, {1, 2, 2}, {2, 1, 2}, {1, 2, 1}, {2, 1, 1}, {1, 1, 2}
+            };
+            for (int[] dim : multiSizes) {
+                List<PoolPattern> matching = filterExactSize(indoorPool, dim[0], dim[1], dim[2]);
+                if (matching.isEmpty()) continue;
+                for (int gy = 0; gy < maxTopInRegion; gy++) {
+                    if (gy + dim[1] > maxTopInRegion) continue;
+                    for (int gx = 0; gx <= 4 - dim[0]; gx++) {
+                        for (int gz = 0; gz <= 4 - dim[2]; gz++) {
+                            long ph = BackroomsNoiseField.hash3(rseed ^ (dim[0] * 131L + dim[1] * 17L + dim[2] * 7L), gx, gy, gz);
+                            if ((ph & 3L) != 0L && (dim[0] * dim[1] * dim[2] >= 4)) continue;
+                            if ((ph & 1L) != 0L && (dim[0] * dim[1] * dim[2] == 2)) continue;
+                            PoolPattern pat = pickWeighted(matching, ph >>> 4, dim[0], dim[1], dim[2], gy);
+                            if (pat != null && canPlaceIndoor(occ, bottomStory, topStory, gx, gy, gz, pat)) {
+                                place(placements, occ, roof, owner, pat, gx, gy, gz, ph, false);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Dense fill every remaining indoor cell bottomStory .. topStory-1 inside islands
+            List<PoolPattern> indoor1x1 = filterExactSize(indoorPool, 1, 1, 1);
+            for (int gx = 0; gx < 4; gx++) {
+                for (int gz = 0; gz < 4; gz++) {
+                    int bs = bottomStory[gx][gz];
+                    int ts = topStory[gx][gz];
+                    if (ts < 0) continue;
+                    for (int gy = bs; gy < ts; gy++) {
+                        if (occ[gx][gy][gz]) continue;
+                        long ph = BackroomsNoiseField.hash3(rseed ^ 0x1D00L, gx, gy, gz);
+                        PoolPattern pat = null;
+                        if (!courtPool.isEmpty() && gy == ts - 1 && (ph & 7L) == 0L && !(spawnRegion && gx == 0 && gz == 0)) {
+                            pat = pickWeighted(courtPool, ph >>> 5, 1, 1, 1, gy);
+                        }
+                        if (pat == null) {
+                            pat = pickWeighted(indoor1x1, ph >>> 4, 1, 1, 1, gy);
+                        }
+                        if (pat != null) {
                             place(placements, occ, roof, owner, pat, gx, gy, gz, ph, false);
                         }
                     }
                 }
             }
-        }
 
-        // 3. Dense fill every remaining indoor cell 0 .. topStory[gx][gz]-1
-        List<PoolPattern> indoor1x1 = filterExactSize(indoorPool, 1, 1, 1);
-        for (int gx = 0; gx < 4; gx++) {
-            for (int gz = 0; gz < 4; gz++) {
-                int ts = topStory[gx][gz];
-                for (int gy = 0; gy < ts; gy++) {
-                    if (occ[gx][gy][gz]) continue;
-                    long ph = BackroomsNoiseField.hash3(rseed ^ 0x1D00L, gx, gy, gz);
-                    PoolPattern pat = null;
-                    if (!courtPool.isEmpty() && gy == ts - 1 && (ph & 7L) == 0L && !(spawnRegion && gx == 0 && gz == 0)) {
-                        pat = pickWeighted(courtPool, ph >>> 5, 1, 1, 1, gy);
-                    }
-                    if (pat == null) {
-                        pat = pickWeighted(indoor1x1, ph >>> 4, 1, 1, 1, gy);
-                    }
-                    if (pat != null) {
-                        place(placements, occ, roof, owner, pat, gx, gy, gz, ph, false);
-                    }
-                }
-            }
-        }
-
-        // 4. Crown every column's exact topStory[gx][gz] with sunlit open-sky rooftop patterns!
-        //    Big multi-cell rooftops (2x1x2, 2x1x1, 1x1x2) sit on flat terrace plateaus of equal topStory.
-        if (!roofPool.isEmpty()) {
-            int[][] roofDims = {{2, 1, 2}, {2, 1, 1}, {1, 1, 2}, {1, 1, 1}};
-            for (int[] dim : roofDims) {
-                List<PoolPattern> matching = filterExactSize(roofPool, dim[0], dim[1], dim[2]);
-                if (matching.isEmpty()) continue;
-                for (int gx = 0; gx <= 4 - dim[0]; gx++) {
-                    for (int gz = 0; gz <= 4 - dim[2]; gz++) {
-                        int ts = topStory[gx][gz];
-                        if (spawnRegion && gx == 0 && gz == 0 && (dim[0] > 1 || dim[2] > 1)) continue;
-                        long ph = BackroomsNoiseField.hash3(rseed ^ 0x800FL, gx + dim[0] * 13, ts, gz + dim[2] * 29);
-                        PoolPattern pat = pickWeighted(matching, ph >>> 3, dim[0], dim[1], dim[2], ts);
-                        if (pat != null && canPlaceRooftop(occ, topStory, gx, ts, gz, pat)) {
-                            place(placements, occ, roof, owner, pat, gx, ts, gz, ph, true);
+            // 4. Crown every island column's exact topStory with sunlit open-sky rooftop terraces
+            if (!roofPool.isEmpty()) {
+                int[][] roofDims = {{2, 1, 2}, {2, 1, 1}, {1, 1, 2}, {1, 1, 1}};
+                for (int[] dim : roofDims) {
+                    List<PoolPattern> matching = filterExactSize(roofPool, dim[0], dim[1], dim[2]);
+                    if (matching.isEmpty()) continue;
+                    for (int gx = 0; gx <= 4 - dim[0]; gx++) {
+                        for (int gz = 0; gz <= 4 - dim[2]; gz++) {
+                            int ts = topStory[gx][gz];
+                            if (ts < 0) continue;
+                            if (spawnRegion && gx == 0 && gz == 0 && (dim[0] > 1 || dim[2] > 1)) continue;
+                            long ph = BackroomsNoiseField.hash3(rseed ^ 0x800FL, gx + dim[0] * 13, ts, gz + dim[2] * 29);
+                            PoolPattern pat = pickWeighted(matching, ph >>> 3, dim[0], dim[1], dim[2], ts);
+                            if (pat != null && canPlaceRooftop(occ, topStory, gx, ts, gz, pat)) {
+                                place(placements, occ, roof, owner, pat, gx, ts, gz, ph, true);
+                            }
                         }
                     }
                 }
             }
         }
 
-        // 5. Span dramatic visible elevated sky-bridges across open canyons & stepped valleys!
-        //    Whenever two tall towers at story gy are separated by 1 or 2 lower-terrace cells,
-        //    build soaring colonnade arches, elevated turquoise water aqueducts, or glazed skywalks!
-        List<CourtyardBridge> bridges = solveSkyBridges(seed, rseed, baseCx, baseCz, topStory, occ);
+        // 5. Span dramatic inter-island sky-bridges across open void channels AND intra-island valley bridges!
+        List<CourtyardBridge> bridges = solveSkyBridges(seed, rseed, baseCx, baseCz, bottomStory, topStory, occ);
 
-        return new SolvedRegion(rx, rz, topStory, placements, bridges, occ, roof, owner);
+        return new SolvedRegion(rx, rz, bottomStory, topStory, placements, bridges, occ, roof, owner);
     }
 
     private static List<CourtyardBridge> solveSkyBridges(long seed, long rseed, int baseCx, int baseCz,
-                                                         int[][] topStory, boolean[][][] occ) {
+                                                         int[][] bottomStory, int[][] topStory, boolean[][][] occ) {
         List<CourtyardBridge> bridges = new ArrayList<>();
         boolean[][][] hasBridge = new boolean[4][TOTAL_LAYERS][4];
         int[][] bridgesInColumn = new int[4][4];
 
-        // Scan from upper stories downward so dramatic high-altitude sky-bridges get priority!
+        // Scan mid-to-upper levels first so soaring inter-island bridges & valley overpasses look iconic!
         for (int gy = MAX_TOP_STORY; gy >= 2; gy--) {
-            // 5a. 1-cell (16-block) high-visibility sky-bridges across canyons & stepped valleys
+            // 5a. 1-cell (16-block) sky-bridges across open void gaps or sunken valleys
             for (int gx = 0; gx < 4; gx++) {
                 for (int gz = 0; gz < 4; gz++) {
-                    // Must be open sky above this column's rooftop (at least 1 full story above rooftop deck!)
-                    if (gy <= topStory[gx][gz] || occ[gx][gy][gz]) continue;
-                    // Keep vertical clearance between stacked bridges in the same column (>= 2 stories apart)
-                    if (bridgesInColumn[gx][gz] >= 2) continue;
-                    if (hasBridge[gx][gy - 1][gz] || (gy + 1 < TOTAL_LAYERS && hasBridge[gx][gy + 1][gz])) continue;
+                    if (!isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx, gy, gz)) continue;
 
-                    boolean westSolid = isStorySolid(seed, baseCx, baseCz, topStory, occ, gx - 1, gy, gz);
-                    boolean eastSolid = isStorySolid(seed, baseCx, baseCz, topStory, occ, gx + 1, gy, gz);
-                    boolean northSolid = isStorySolid(seed, baseCx, baseCz, topStory, occ, gx, gy, gz - 1);
-                    boolean southSolid = isStorySolid(seed, baseCx, baseCz, topStory, occ, gx, gy, gz + 1);
+                    boolean westSolid = isStorySolid(seed, baseCx, baseCz, occ, gx - 1, gy, gz);
+                    boolean eastSolid = isStorySolid(seed, baseCx, baseCz, occ, gx + 1, gy, gz);
+                    boolean northSolid = isStorySolid(seed, baseCx, baseCz, occ, gx, gy, gz - 1);
+                    boolean southSolid = isStorySolid(seed, baseCx, baseCz, occ, gx, gy, gz + 1);
 
                     boolean canX = westSolid && eastSolid;
                     boolean canZ = northSolid && southSolid;
                     if (!canX && !canZ) continue;
 
                     long bh = BackroomsNoiseField.hash3(rseed ^ 0xB81D9EL, gx, gy, gz);
-                    // High ~65% activation so sky-bridges are an unmistakable visual signature across canyons!
-                    if (Math.floorMod(bh, 10L) >= 7L) continue;
+                    // Higher activation over true open void channels (~75%) so floating islands link clearly!
+                    boolean overVoid = topStory[gx][gz] < 0;
+                    if (Math.floorMod(bh, 10L) >= (overVoid ? 8L : 6L)) continue;
 
                     boolean alongX = canX && (!canZ || ((bh >>> 4) & 1L) == 0L);
                     BridgeStyle style = pickBridgeStyle(bh >>> 6);
-                    bridges.add(new CourtyardBridge(gx, gy, gz, alongX, style, 0));
+                    bridges.add(new CourtyardBridge(gx, gy, gz, alongX, style, 1, 0));
                     hasBridge[gx][gy][gz] = true;
                     bridgesInColumn[gx][gz]++;
                 }
             }
 
-            // 5b. 2-cell (32-block!) sweeping monumental canyon bridges along X
+            // 5b. 2-cell (32-block) sweeping inter-island & canyon bridges along X and Z
             for (int gz = 0; gz < 4; gz++) {
                 for (int gx = 0; gx <= 2; gx++) {
-                    if (gy <= topStory[gx][gz] || gy <= topStory[gx + 1][gz]) continue;
-                    if (occ[gx][gy][gz] || occ[gx + 1][gy][gz]) continue;
-                    if (hasBridge[gx][gy][gz] || hasBridge[gx + 1][gy][gz]) continue;
-                    if (bridgesInColumn[gx][gz] >= 2 || bridgesInColumn[gx + 1][gz] >= 2) continue;
-                    if (hasBridge[gx][gy - 1][gz] || hasBridge[gx + 1][gy - 1][gz]) continue;
-                    if (gy + 1 < TOTAL_LAYERS && (hasBridge[gx][gy + 1][gz] || hasBridge[gx + 1][gy + 1][gz])) continue;
-
-                    boolean westAnchor = isStorySolid(seed, baseCx, baseCz, topStory, occ, gx - 1, gy, gz);
-                    boolean eastAnchor = isStorySolid(seed, baseCx, baseCz, topStory, occ, gx + 2, gy, gz);
-                    if (!westAnchor || !eastAnchor) continue;
+                    if (!isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx, gy, gz)
+                            || !isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx + 1, gy, gz)) continue;
+                    if (!isStorySolid(seed, baseCx, baseCz, occ, gx - 1, gy, gz)
+                            || !isStorySolid(seed, baseCx, baseCz, occ, gx + 2, gy, gz)) continue;
 
                     long bh = BackroomsNoiseField.hash3(rseed ^ 0xB82A1EL, gx, gy, gz);
-                    if ((bh & 1L) != 0L) continue;
+                    if (Math.floorMod(bh, 10L) >= 7L) continue;
                     BridgeStyle style = pickBridgeStyle(bh >>> 3);
-                    bridges.add(new CourtyardBridge(gx, gy, gz, true, style, 1));
-                    bridges.add(new CourtyardBridge(gx + 1, gy, gz, true, style, 2));
+                    bridges.add(new CourtyardBridge(gx, gy, gz, true, style, 2, 0));
+                    bridges.add(new CourtyardBridge(gx + 1, gy, gz, true, style, 2, 1));
                     hasBridge[gx][gy][gz] = true;
                     hasBridge[gx + 1][gy][gz] = true;
                     bridgesInColumn[gx][gz]++;
                     bridgesInColumn[gx + 1][gz]++;
                 }
             }
-
-            // 5c. 2-cell (32-block!) sweeping monumental canyon bridges along Z
             for (int gx = 0; gx < 4; gx++) {
                 for (int gz = 0; gz <= 2; gz++) {
-                    if (gy <= topStory[gx][gz] || gy <= topStory[gx][gz + 1]) continue;
-                    if (occ[gx][gy][gz] || occ[gx][gy][gz + 1]) continue;
-                    if (hasBridge[gx][gy][gz] || hasBridge[gx][gy][gz + 1]) continue;
-                    if (bridgesInColumn[gx][gz] >= 2 || bridgesInColumn[gx][gz + 1] >= 2) continue;
-                    if (hasBridge[gx][gy - 1][gz] || hasBridge[gx][gy - 1][gz + 1]) continue;
-                    if (gy + 1 < TOTAL_LAYERS && (hasBridge[gx][gy + 1][gz] || hasBridge[gx][gy + 1][gz + 1])) continue;
-
-                    boolean northAnchor = isStorySolid(seed, baseCx, baseCz, topStory, occ, gx, gy, gz - 1);
-                    boolean southAnchor = isStorySolid(seed, baseCx, baseCz, topStory, occ, gx, gy, gz + 2);
-                    if (!northAnchor || !southAnchor) continue;
+                    if (!isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx, gy, gz)
+                            || !isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx, gy, gz + 1)) continue;
+                    if (!isStorySolid(seed, baseCx, baseCz, occ, gx, gy, gz - 1)
+                            || !isStorySolid(seed, baseCx, baseCz, occ, gx, gy, gz + 2)) continue;
 
                     long bh = BackroomsNoiseField.hash3(rseed ^ 0xB82B2EL, gx, gy, gz);
-                    if ((bh & 1L) != 0L) continue;
+                    if (Math.floorMod(bh, 10L) >= 7L) continue;
                     BridgeStyle style = pickBridgeStyle(bh >>> 3);
-                    bridges.add(new CourtyardBridge(gx, gy, gz, false, style, 1));
-                    bridges.add(new CourtyardBridge(gx, gy, gz + 1, false, style, 2));
+                    bridges.add(new CourtyardBridge(gx, gy, gz, false, style, 2, 0));
+                    bridges.add(new CourtyardBridge(gx, gy, gz + 1, false, style, 2, 1));
                     hasBridge[gx][gy][gz] = true;
                     hasBridge[gx][gy][gz + 1] = true;
                     bridgesInColumn[gx][gz]++;
                     bridgesInColumn[gx][gz + 1]++;
                 }
             }
+
+            // 5c. 3-cell (48-block!) monumental inter-island bridges spanning wide open-void chasms
+            for (int gz = 0; gz < 4; gz++) {
+                for (int gx = 0; gx <= 1; gx++) {
+                    if (!isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx, gy, gz)
+                            || !isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx + 1, gy, gz)
+                            || !isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx + 2, gy, gz)) continue;
+                    if (!isStorySolid(seed, baseCx, baseCz, occ, gx - 1, gy, gz)
+                            || !isStorySolid(seed, baseCx, baseCz, occ, gx + 3, gy, gz)) continue;
+
+                    long bh = BackroomsNoiseField.hash3(rseed ^ 0xB83C1EL, gx, gy, gz);
+                    if (Math.floorMod(bh, 10L) >= 6L) continue;
+                    BridgeStyle style = pickBridgeStyle(bh >>> 3);
+                    for (int k = 0; k < 3; k++) {
+                        bridges.add(new CourtyardBridge(gx + k, gy, gz, true, style, 3, k));
+                        hasBridge[gx + k][gy][gz] = true;
+                        bridgesInColumn[gx + k][gz]++;
+                    }
+                }
+            }
+            for (int gx = 0; gx < 4; gx++) {
+                for (int gz = 0; gz <= 1; gz++) {
+                    if (!isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx, gy, gz)
+                            || !isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx, gy, gz + 1)
+                            || !isBridgeAirCell(topStory, occ, hasBridge, bridgesInColumn, gx, gy, gz + 2)) continue;
+                    if (!isStorySolid(seed, baseCx, baseCz, occ, gx, gy, gz - 1)
+                            || !isStorySolid(seed, baseCx, baseCz, occ, gx, gy, gz + 3)) continue;
+
+                    long bh = BackroomsNoiseField.hash3(rseed ^ 0xB83D2EL, gx, gy, gz);
+                    if (Math.floorMod(bh, 10L) >= 6L) continue;
+                    BridgeStyle style = pickBridgeStyle(bh >>> 3);
+                    for (int k = 0; k < 3; k++) {
+                        bridges.add(new CourtyardBridge(gx, gy, gz + k, false, style, 3, k));
+                        hasBridge[gx][gy][gz + k] = true;
+                        bridgesInColumn[gx][gz + k]++;
+                    }
+                }
+            }
         }
         return bridges;
     }
 
-    /** True if the neighbor cell (intra- or cross-region) has a solid indoor room or rooftop deck at story gy. */
-    public static boolean isStorySolid(long seed, int baseCx, int baseCz, int[][] topStory,
+    private static boolean isBridgeAirCell(int[][] topStory, boolean[][][] occ, boolean[][][] hasBridge,
+                                           int[][] bridgesInColumn, int gx, int gy, int gz) {
+        // Must be open sky above this column's rooftop (or open void where topStory == -1)
+        if (topStory[gx][gz] >= 0 && gy <= topStory[gx][gz]) return false;
+        if (occ[gx][gy][gz] || hasBridge[gx][gy][gz]) return false;
+        if (bridgesInColumn[gx][gz] >= 2) return false;
+        if (gy > 0 && hasBridge[gx][gy - 1][gz]) return false;
+        if (gy + 1 < TOTAL_LAYERS && hasBridge[gx][gy + 1][gz]) return false;
+        return true;
+    }
+
+    /** True if the neighbor cell (intra- or cross-region) has real solid structure at story gy. */
+    public static boolean isStorySolid(long seed, int baseCx, int baseCz,
                                        boolean[][][] occ, int gx, int gy, int gz) {
         if (gy < 0 || gy >= TOTAL_LAYERS) return false;
         if (gx >= 0 && gx < 4 && gz >= 0 && gz < 4) {
             return occ[gx][gy][gz];
         }
-        int nTop = columnTopStory(seed, baseCx + gx, baseCz + gz);
-        return gy <= nTop;
+        ColumnProfile cp = columnProfile(seed, baseCx + gx, baseCz + gz);
+        return cp.hasStructureAt(gy);
     }
 
     private static BridgeStyle pickBridgeStyle(long h) {
         int r = (int) Math.floorMod(h, 5L);
-        if (r <= 1) return BridgeStyle.COLONNADE_ARCH;  // 40% classic white arched colonnade bridge
-        if (r <= 3) return BridgeStyle.AQUEDUCT_CANAL;  // 40% elevated glowing turquoise water aqueduct!
-        return BridgeStyle.GLAZED_SKYWALK;              // 20% translucent skylight-glass skywalk
+        if (r <= 1) return BridgeStyle.COLONNADE_ARCH;
+        if (r <= 3) return BridgeStyle.AQUEDUCT_CANAL;
+        return BridgeStyle.GLAZED_SKYWALK;
     }
 
-    private static boolean canPlaceStair(boolean[][][] occ, int[][] topStory, int gx, int gy, int gz, PoolPattern pat) {
+    private static boolean canPlaceStair(boolean[][][] occ, int[][] bottomStory, int[][] topStory,
+                                         int gx, int gy, int gz, PoolPattern pat) {
         if (gx < 0 || gy < 0 || gz < 0 || gx + pat.gx > 4 || gy + pat.gy > TOTAL_LAYERS || gz + pat.gz > 4) {
             return false;
         }
-        // Allow stairs to reach up to topStory + 1 (so a stair pavilion opens directly onto the sunlit rooftop!)
         for (int x = gx; x < gx + pat.gx; x++) {
             for (int z = gz; z < gz + pat.gz; z++) {
-                if (gy + pat.gy > topStory[x][z] + 1) {
+                if (topStory[x][z] < 0 || gy < bottomStory[x][z] || gy + pat.gy > topStory[x][z] + 1) {
                     return false;
                 }
                 for (int y = gy; y < gy + pat.gy; y++) {
@@ -438,13 +586,14 @@ public final class PoolMegastructureSolver {
         return true;
     }
 
-    private static boolean canPlaceIndoor(boolean[][][] occ, int[][] topStory, int gx, int gy, int gz, PoolPattern pat) {
+    private static boolean canPlaceIndoor(boolean[][][] occ, int[][] bottomStory, int[][] topStory,
+                                          int gx, int gy, int gz, PoolPattern pat) {
         if (gx < 0 || gy < 0 || gz < 0 || gx + pat.gx > 4 || gy + pat.gy > TOTAL_LAYERS || gz + pat.gz > 4) {
             return false;
         }
         for (int x = gx; x < gx + pat.gx; x++) {
             for (int z = gz; z < gz + pat.gz; z++) {
-                if (gy + pat.gy > topStory[x][z]) {
+                if (topStory[x][z] < 0 || gy < bottomStory[x][z] || gy + pat.gy > topStory[x][z]) {
                     return false;
                 }
                 for (int y = gy; y < gy + pat.gy; y++) {
@@ -463,7 +612,6 @@ public final class PoolMegastructureSolver {
         }
         for (int x = gx; x < gx + pat.gx; x++) {
             for (int z = gz; z < gz + pat.gz; z++) {
-                // Multi-cell rooftops require a flat terrace plateau of identical topStory AND solid support below!
                 if (topStory[x][z] != gy || occ[x][gy][z] || !occ[x][gy - 1][z]) {
                     return false;
                 }

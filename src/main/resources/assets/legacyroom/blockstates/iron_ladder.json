@@ -1,48 +1,18 @@
 {
   "variants": {
-    "facing=north,water=dry": {
+    "facing=north": {
       "model": "legacyroom:iron_ladder"
     },
-    "facing=north,water=surface": {
-      "model": "legacyroom:iron_ladder_water_surface"
-    },
-    "facing=north,water=submerged": {
-      "model": "legacyroom:iron_ladder_water_submerged"
-    },
-    "facing=east,water=dry": {
+    "facing=east": {
       "model": "legacyroom:iron_ladder",
       "y": 90
     },
-    "facing=east,water=surface": {
-      "model": "legacyroom:iron_ladder_water_surface",
-      "y": 90
-    },
-    "facing=east,water=submerged": {
-      "model": "legacyroom:iron_ladder_water_submerged",
-      "y": 90
-    },
-    "facing=south,water=dry": {
+    "facing=south": {
       "model": "legacyroom:iron_ladder",
       "y": 180
     },
-    "facing=south,water=surface": {
-      "model": "legacyroom:iron_ladder_water_surface",
-      "y": 180
-    },
-    "facing=south,water=submerged": {
-      "model": "legacyroom:iron_ladder_water_submerged",
-      "y": 180
-    },
-    "facing=west,water=dry": {
+    "facing=west": {
       "model": "legacyroom:iron_ladder",
-      "y": 270
-    },
-    "facing=west,water=surface": {
-      "model": "legacyroom:iron_ladder_water_surface",
-      "y": 270
-    },
-    "facing=west,water=submerged": {
-      "model": "legacyroom:iron_ladder_water_submerged",
       "y": 270
     }
   }

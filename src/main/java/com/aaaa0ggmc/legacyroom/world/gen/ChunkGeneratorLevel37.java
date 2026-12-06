@@ -16,13 +16,14 @@ import net.minecraft.world.chunk.ChunkPrimer;
 import java.util.Random;
 
 /**
- * Level 37 — The Poolrooms (Dramatic Multi-Level Terraced 3D Megastructure).
+ * Level 37 — The Poolrooms (Floating Megastructure Island Archipelago).
  * <p>
- * Renders 1-to-7 story stepped architectural relief (Y=24 sunken sunlit pool canyons up to Y=94+
- * bathhouse citadels), visible multi-level sky-bridges (porcelain colonnade arches, elevated turquoise
- * water aqueducts, and glazed skywalks), grand panoramic arched facade loggias, and luminous ceiling
- * skylight coffers + glowing aquatic tiles so every indoor hall feels airy and dreamlike.
- * Zero dangling table legs and zero bare bedrock floor.
+ * Renders monumental multi-story stacked Poolrooms islands (~16-28 chunks each) floating in open
+ * misty void with real sky separation (~32-38% open void channels). Every island features a soaring
+ * Belvedere Citadel Peak (Y=74..94+), a deep Sunken Sunlit Valley courtyard (Y=24..34), sculpted
+ * stepped floating-island underbellies (ZERO dangling table legs, ZERO bare bedrock), sweeping
+ * 16/32/48-block inter-island & valley sky-bridges, panoramic arched facade loggias, and bright
+ * luminous underwater tiles + frosted ceiling skylight coffers.
  */
 public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
 
@@ -51,53 +52,63 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
         int offZ = cellZ * 16;
 
         SolvedRegion region = PoolMegastructureSolver.getRegion(seed, rx, rz);
+        int botStory = region.bottomStory[cellX][cellZ];
+        int topStory = region.topStory[cellX][cellZ];
 
-        // Clean masonry base beneath bottom indoor story (only where story 0 is occupied)
-        if (region.occupied[cellX][0][cellZ]) {
-            fillBox(primer, 0, 10, 0, 15, 13, 15, dark);
-            fillBox(primer, 0, 13, 0, 15, 13, 15, white);
+        // Sculpted floating-island masonry keel beneath the island's bottom story (ZERO dangling legs!)
+        if (topStory >= 0 && botStory >= 0 && region.occupied[cellX][botStory][cellZ]) {
+            int keelTop = PoolMegastructureSolver.BASE_Y + botStory * PoolPattern.CELL_H - 1;
+            fillBox(primer, 0, keelTop, 0, 15, keelTop, 15, white);
+            fillBox(primer, 0, keelTop - 1, 0, 15, keelTop - 1, 15, dark);
+            // Tapered architectural cornice step underneath outer rim chunks for sleek floating citadel profile
+            int inset = botStory > 0 ? 1 : 0;
+            fillBox(primer, inset, keelTop - 2, inset, 15 - inset, keelTop - 2, 15 - inset, dark);
+            if (botStory > 0) {
+                fillBox(primer, 2, keelTop - 3, 2, 13, keelTop - 3, 13, white);
+            }
         }
 
         // Pass 1: Stamp all placed 3D multi-cell & single-cell patterns overlapping this chunk
-        for (PlacedPattern pp : region.placements) {
-            if (cellX < pp.gx || cellX >= pp.gx + pp.pattern.gx
-                    || cellZ < pp.gz || cellZ >= pp.gz + pp.pattern.gz) {
-                continue;
+        if (topStory >= 0) {
+            for (PlacedPattern pp : region.placements) {
+                if (cellX < pp.gx || cellX >= pp.gx + pp.pattern.gx
+                        || cellZ < pp.gz || cellZ >= pp.gz + pp.pattern.gz) {
+                    continue;
+                }
+                pp.pattern.stampIntoChunk(primer, pp.originX, pp.originY, pp.originZ, offX, offZ, pp.instanceSeed);
             }
-            pp.pattern.stampIntoChunk(primer, pp.originX, pp.originY, pp.originZ, offX, offZ, pp.instanceSeed);
+
+            // Pass 2: Arched portals between rooms, doorways onto sky-bridges, and grand panoramic sunlit
+            //         arched colonnade loggias on every exterior wall overlooking open void or lower terraces!
+            for (int gy = Math.max(0, botStory); gy < PoolMegastructureSolver.TOTAL_LAYERS; gy++) {
+                if (!region.occupied[cellX][gy][cellZ] || region.isRooftop[cellX][gy][cellZ]) {
+                    continue;
+                }
+                int myOwner = region.ownerIndex[cellX][gy][cellZ];
+                int floorY = PoolMegastructureSolver.BASE_Y + gy * PoolPattern.CELL_H;
+
+                handleWallFace(primer, region, rx, rz, chunkX, chunkZ, cellX, gy, cellZ, myOwner, floorY, EnumFacing.NORTH, white, pillar);
+                handleWallFace(primer, region, rx, rz, chunkX, chunkZ, cellX, gy, cellZ, myOwner, floorY, EnumFacing.SOUTH, white, pillar);
+                handleWallFace(primer, region, rx, rz, chunkX, chunkZ, cellX, gy, cellZ, myOwner, floorY, EnumFacing.WEST, white, pillar);
+                handleWallFace(primer, region, rx, rz, chunkX, chunkZ, cellX, gy, cellZ, myOwner, floorY, EnumFacing.EAST, white, pillar);
+
+                // Pass 2b: Luminous frosted skylight ceiling coffers so even deep underground stories glow brightly
+                brightenIndoorCeiling(primer, floorY, white, glass);
+            }
         }
 
-        // Pass 2: Arched portals between rooms, doorways onto sky-bridges, and grand panoramic sunlit
-        //         arched colonnade loggias on every exterior wall facing lower terraces or open canyons!
-        for (int gy = 0; gy < PoolMegastructureSolver.TOTAL_LAYERS; gy++) {
-            if (!region.occupied[cellX][gy][cellZ] || region.isRooftop[cellX][gy][cellZ]) {
-                continue;
-            }
-            int myOwner = region.ownerIndex[cellX][gy][cellZ];
-            int floorY = PoolMegastructureSolver.BASE_Y + gy * PoolPattern.CELL_H;
-
-            handleWallFace(primer, region, rx, rz, chunkX, chunkZ, cellX, gy, cellZ, myOwner, floorY, EnumFacing.NORTH, white, pillar);
-            handleWallFace(primer, region, rx, rz, chunkX, chunkZ, cellX, gy, cellZ, myOwner, floorY, EnumFacing.SOUTH, white, pillar);
-            handleWallFace(primer, region, rx, rz, chunkX, chunkZ, cellX, gy, cellZ, myOwner, floorY, EnumFacing.WEST, white, pillar);
-            handleWallFace(primer, region, rx, rz, chunkX, chunkZ, cellX, gy, cellZ, myOwner, floorY, EnumFacing.EAST, white, pillar);
-
-            // Pass 2b: Luminous frosted skylight ceiling coffers so even deep underground stories glow brightly!
-            brightenIndoorCeiling(primer, floorY, white, glass);
-        }
-
-        // Pass 3: Render dramatic visible multi-level sky-bridges across open canyons & stepped valleys
+        // Pass 3: Render sweeping 16/32/48-block sky-bridges spanning open void channels & sunken valleys
         for (CourtyardBridge br : region.bridges) {
             if (br.gx == cellX && br.gz == cellZ) {
                 buildSkyBridge(primer, PoolMegastructureSolver.BASE_Y + br.gy * PoolPattern.CELL_H,
-                        br.alongX, br.style, br.spanPart, white, cyan, pillar, glass);
+                        br.alongX, br.style, br.spanLen, br.spanIndex, white, cyan, pillar, glass);
             }
         }
 
-        // Pass 4: Rare threshold portal (~1 per 121 chunks) placed on this column's sunlit rooftop terrace
-        if (isLandmarkChunk(seed, chunkX, chunkZ, 11, 372) && !(chunkX == 0 && chunkZ == 0)) {
-            int gy = region.topStory[cellX][cellZ];
-            if (region.occupied[cellX][gy][cellZ]) {
-                int dy = PoolMegastructureSolver.BASE_Y + gy * PoolPattern.CELL_H + 2;
+        // Pass 4: Rare threshold portal (~1 per 121 chunks) placed on an island's sunlit rooftop terrace
+        if (topStory >= 0 && isLandmarkChunk(seed, chunkX, chunkZ, 11, 372) && !(chunkX == 0 && chunkZ == 0)) {
+            if (region.occupied[cellX][topStory][cellZ]) {
+                int dy = PoolMegastructureSolver.BASE_Y + topStory * PoolPattern.CELL_H + 2;
                 fillBox(primer, 6, dy - 1, 6, 10, dy - 1, 10, white);
                 fillBox(primer, 6, dy, 6, 10, dy + 3, 10, AIR);
                 placeThreshold(primer, 8, dy, 8, ((chunkX + chunkZ) & 1) == 0 ? 2 : 1);
@@ -133,9 +144,9 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
             return; // Same multi-cell pattern spans both cells — preserve internal architecture!
         }
 
-        boolean neighborSolid = PoolMegastructureSolver.isStorySolid(seed, baseCx, baseCz, region.topStory, region.occupied, nx, gy, nz);
+        boolean neighborSolid = PoolMegastructureSolver.isStorySolid(seed, baseCx, baseCz, region.occupied, nx, gy, nz);
         if (!neighborSolid) {
-            // Neighbor at story gy is open sky (lower terraced plaza or sunken sunlit canyon)!
+            // Neighbor at story gy is open void OR open sky over a lower terrace/valley!
             boolean bridgedHere;
             if (!crossRegion) {
                 bridgedHere = hasBridgeAt(region, nx, gy, nz, !alongZ);
@@ -151,24 +162,19 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
                 if (alongZ) carveArchedDoorZ(primer, edge, floorY, white);
                 else carveArchedDoorX(primer, edge, floorY, white);
             } else {
-                // Grand panoramic sunlit colonnade loggia so real daylight pours deep into indoor pools!
+                // Grand panoramic sunlit colonnade loggia overlooking the misty void or sunken valley!
                 if (alongZ) carvePanoramicLoggiaZ(primer, edge, floorY, white, pillar);
                 else carvePanoramicLoggiaX(primer, edge, floorY, white, pillar);
             }
             return;
         }
 
-        // Neighbor is another occupied indoor hall or flush setback terrace at story gy
         if (PoolMegastructureSolver.isPortalOpen(seed, chunkX, chunkZ, gy, dir)) {
             if (alongZ) carveArchedDoorZ(primer, edge, floorY, white);
             else carveArchedDoorX(primer, edge, floorY, white);
         }
     }
 
-    /**
-     * Embeds crisp luminous architectural skylight coffers (SKYLIGHT_GLASS, light=15) into any indoor
-     * story whose flat white ceiling lacks adequate skylighting, without touching double-height atriums.
-     */
     private void brightenIndoorCeiling(ChunkPrimer primer, int floorY, IBlockState white, IBlockState glass) {
         int ceilY = floorY + 9;
         if (ceilY <= 1 || ceilY >= 254) return;
@@ -181,11 +187,9 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
                 else if (s == white) solidCeilCount++;
             }
         }
-        // Skip open double-height rooms (no ceiling slab at floorY+9) or already bright skylight domes
         if (solidCeilCount < 32 || glassCount >= 14) {
             return;
         }
-        // Central 4x4 luminous architectural Barrisol skylight panel (only where air is directly below!)
         for (int x = 6; x <= 9; x++) {
             for (int z = 6; z <= 9; z++) {
                 if (primer.getBlockState(x, ceilY, z) == white && primer.getBlockState(x, ceilY - 1, z) == AIR) {
@@ -193,7 +197,6 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
                 }
             }
         }
-        // Four subtle luminous cove strips near corners so hallways & perimeter walkways stay evenly lit
         int[][] coves = {{2, 2}, {2, 12}, {12, 2}, {12, 12}};
         for (int[] c : coves) {
             for (int dx = 0; dx <= 1; dx++) {
@@ -217,7 +220,6 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
         return false;
     }
 
-    /** Clean 6-wide arched portal with flush dry white tile sill (zero cross-room water leaks). */
     private void carveArchedDoorZ(ChunkPrimer primer, int z, int floorY, IBlockState white) {
         fillBox(primer, 5, floorY, z, 10, floorY + 1, z, white);
         fillBox(primer, 5, floorY + 2, z, 10, floorY + 5, z, AIR);
@@ -230,14 +232,8 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
         fillBox(primer, x, floorY + 6, 6, x, floorY + 6, 9, AIR);
     }
 
-    /**
-     * Grand 12-wide sunlit triple-bay arched colonnade loggia facing open sky / lower terraces.
-     * Lets direct shader sunbeams flood deep into indoor halls while keeping a waist-high parapet
-     * (floorY..floorY+2) so pool water never spills off cliffs.
-     */
     private void carvePanoramicLoggiaZ(ChunkPrimer primer, int z, int floorY, IBlockState white, IBlockState pillar) {
         fillBox(primer, 2, floorY, z, 13, floorY + 2, z, white);
-        // Three sweeping sunlit arches separated by two slim fluted white columns at x=5 and x=10
         fillBox(primer, 2, floorY + 3, z, 13, floorY + 6, z, AIR);
         fillBox(primer, 3, floorY + 7, z, 4, floorY + 7, z, AIR);
         fillBox(primer, 6, floorY + 7, z, 9, floorY + 7, z, AIR);
@@ -257,45 +253,34 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
     }
 
     /**
-     * Dramatic elevated sky-bridge spanning open canyons & lower terraces (zero dangling table legs!).
-     * Supports 1-cell (16-block) and sweeping 2-cell (32-block) spans across 3 architectural styles.
+     * Sweeping monumental arched sky-bridge spanning 16, 32, or 48 blocks of open void or sunken valley
+     * (ZERO dangling table legs!).
      */
-    private void buildSkyBridge(ChunkPrimer primer, int floorY, boolean alongX, BridgeStyle style, int spanPart,
+    private void buildSkyBridge(ChunkPrimer primer, int floorY, boolean alongX, BridgeStyle style,
+                                int spanLen, int spanIndex,
                                 IBlockState white, IBlockState cyan, IBlockState pillar, IBlockState glass) {
         IBlockState rail = BlockDirectionalShaped.withFacing(ModBlocks.POOL_HANDRAIL,
                 alongX ? EnumFacing.EAST : EnumFacing.NORTH);
+        double totalBlocks = Math.max(1, spanLen) * 16.0;
+        double maxArch = spanLen == 1 ? 3.2 : (spanLen == 2 ? 4.8 : 6.2);
 
         for (int t = 0; t < 16; t++) {
-            // Compute parabolic arch depth at normalized position u in [0, 1] along full span
-            double u;
-            if (spanPart == 0) {
-                u = (t + 0.5) / 16.0;
-            } else if (spanPart == 1) {
-                u = (t + 0.5) / 32.0;
-            } else {
-                u = (16 + t + 0.5) / 32.0;
-            }
+            double u = (spanIndex * 16 + t + 0.5) / totalBlocks;
             double distFromCenter = Math.abs(u - 0.5) * 2.0; // 0 at midspan, 1 at abutments
-            int archDrop = (int) Math.round(distFromCenter * distFromCenter * (spanPart == 0 ? 3.2 : 4.6));
-            boolean isEndCap = (spanPart == 0 && (t == 0 || t == 15))
-                    || (spanPart == 1 && t == 0)
-                    || (spanPart == 2 && t == 15);
+            int archDrop = (int) Math.round(distFromCenter * distFromCenter * maxArch);
+            boolean isEndCap = (spanIndex == 0 && t == 0) || (spanIndex == spanLen - 1 && t == 15);
 
             if (style == BridgeStyle.AQUEDUCT_CANAL) {
-                // Elevated glowing turquoise sky-aqueduct: 2-wide water channel + flanking dry walkways!
                 for (int w = 5; w <= 10; w++) {
-                    // Graceful arched structural beam underneath (narrower in middle, sculpted soffit)
                     int bottom = (w == 5 || w == 10) ? floorY - Math.max(0, archDrop - 1) : floorY - archDrop;
                     fillCol(primer, alongX, t, w, bottom, floorY, white);
                 }
-                // Parapet edges + dry walkways + central glowing cyan water channel
                 setB(primer, alongX, t, 5, floorY + 1, white);
                 setB(primer, alongX, t, 5, floorY + 2, white);
                 setB(primer, alongX, t, 10, floorY + 1, white);
                 setB(primer, alongX, t, 10, floorY + 2, white);
                 setB(primer, alongX, t, 6, floorY + 1, white);
                 setB(primer, alongX, t, 9, floorY + 1, white);
-                // Keep abutments dry white curb so water never leaks into adjacent buildings!
                 if (isEndCap) {
                     setB(primer, alongX, t, 7, floorY + 1, white);
                     setB(primer, alongX, t, 8, floorY + 1, white);
@@ -308,7 +293,6 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
                 for (int w = 6; w <= 9; w++) {
                     fillCol(primer, alongX, t, w, floorY + 2, floorY + 6, AIR);
                 }
-                // Iconic aqueduct colonnade rhythm every 5 blocks
                 if (t % 5 == 2) {
                     fillCol(primer, alongX, t, 5, floorY + 3, floorY + 6, pillar);
                     fillCol(primer, alongX, t, 10, floorY + 3, floorY + 6, pillar);
@@ -317,7 +301,6 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
                     }
                 }
             } else if (style == BridgeStyle.GLAZED_SKYWALK) {
-                // Sleek glazed panoramic skywalk with skylight-glass curtain walls & luminous roof strip
                 for (int w = 5; w <= 10; w++) {
                     fillCol(primer, alongX, t, w, floorY - archDrop, floorY + 1, white);
                     fillCol(primer, alongX, t, w, floorY + 2, floorY + 5, AIR);
@@ -327,18 +310,15 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
                 fillCol(primer, alongX, t, 5, floorY + 2, floorY + 5, frame ? pillar : glass);
                 fillCol(primer, alongX, t, 10, floorY + 2, floorY + 5, frame ? pillar : glass);
             } else {
-                // COLONNADE_ARCH: classic white porcelain footbridge with sculpted arch & open colonnade
                 for (int w = 5; w <= 10; w++) {
                     int bottom = (w == 5 || w == 10) ? floorY - Math.max(0, archDrop - 1) : floorY - archDrop;
                     fillCol(primer, alongX, t, w, bottom, floorY + 1, white);
                     fillCol(primer, alongX, t, w, floorY + 2, floorY + 6, AIR);
                 }
-                // Luminous skylight strip running down center of bridge deck
                 if (t % 4 == 2) {
                     setB(primer, alongX, t, 7, floorY + 1, glass);
                     setB(primer, alongX, t, 8, floorY + 1, glass);
                 }
-                // Handrails + crisp open arch pergola portal every 5 blocks
                 if (t % 5 == 2) {
                     fillCol(primer, alongX, t, 5, floorY + 2, floorY + 6, pillar);
                     fillCol(primer, alongX, t, 10, floorY + 2, floorY + 6, pillar);

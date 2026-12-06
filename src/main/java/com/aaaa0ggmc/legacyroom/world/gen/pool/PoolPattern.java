@@ -279,15 +279,7 @@ public final class PoolPattern {
                         continue;
                     }
                     boolean wet = isAdjacentWater(g, x, y, z);
-                    BlockPoolLadder.WaterMode mode = BlockPoolLadder.WaterMode.DRY;
-                    if (wet) {
-                        boolean aboveWet = isWater(g, x, y + 1, z)
-                                || (y + 1 < sy && g[x][y + 1][z].getBlock() instanceof BlockPoolLadder
-                                    && findWallFacing(g, x, y + 1, z) != null
-                                    && isAdjacentWater(g, x, y + 1, z));
-                        mode = aboveWet ? BlockPoolLadder.WaterMode.SUBMERGED : BlockPoolLadder.WaterMode.SURFACE;
-                    }
-                    g[x][y][z] = BlockPoolLadder.withState(blk, facing, mode);
+                    g[x][y][z] = BlockPoolLadder.withState(blk, facing, wet);
                 }
             }
         }

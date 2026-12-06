@@ -1,8 +1,10 @@
 package com.aaaa0ggmc.legacyroom.init;
 
 import com.aaaa0ggmc.legacyroom.LegacyRoomMod;
+import com.aaaa0ggmc.legacyroom.blocks.BlockPoolLadder;
 import com.aaaa0ggmc.legacyroom.blocks.LegacyBlockFactory;
 import net.minecraft.block.Block;
+import net.minecraft.client.renderer.block.statemap.StateMap;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraftforge.client.event.ModelRegistryEvent;
@@ -157,6 +159,11 @@ public final class ModBlocks {
     public static void onRegisterModels(ModelRegistryEvent event) {
         ensureInitialized();
         for (Block b : ALL_BLOCKS) {
+            if (b instanceof BlockPoolLadder) {
+                ModelLoader.setCustomStateMapper(b, new StateMap.Builder()
+                        .ignore(BlockPoolLadder.LEVEL, BlockPoolLadder.WATERLOGGED)
+                        .build());
+            }
             Item item = Item.getItemFromBlock(b);
             if (item != null && b.getRegistryName() != null) {
                 ModelLoader.setCustomModelResourceLocation(item, 0,
