@@ -46,12 +46,17 @@ public final class LevelEventHandler {
         if ((event.player.ticksExisted % 20) != 0) {
             return;
         }
-        EntityPlayer player = event.player;
-        LevelId level = LevelId.fromDimensionId(player.dimension);
-        if (level == LevelId.LEVEL_37) {
-            tickPoolrooms(player);
-        } else if (level == LevelId.LEVEL_1) {
-            tickBlackout(player);
+        long t0 = com.aaaa0ggmc.legacyroom.core.ProfilerBridge.begin();
+        try {
+            EntityPlayer player = event.player;
+            LevelId level = LevelId.fromDimensionId(player.dimension);
+            if (level == LevelId.LEVEL_37) {
+                tickPoolrooms(player);
+            } else if (level == LevelId.LEVEL_1) {
+                tickBlackout(player);
+            }
+        } finally {
+            com.aaaa0ggmc.legacyroom.core.ProfilerBridge.end("legacyroom:level_tick", t0);
         }
     }
 

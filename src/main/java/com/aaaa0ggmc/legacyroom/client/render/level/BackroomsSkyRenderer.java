@@ -57,15 +57,8 @@ public class BackroomsSkyRenderer extends IRenderHandler {
             return;
         }
 
+        long t0 = com.aaaa0ggmc.legacyroom.core.ProfilerBridge.begin();
         GlStateManager.pushMatrix();
-        boolean blend = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
-        boolean alpha = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_ALPHA_TEST);
-        boolean depth = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_DEPTH_TEST);
-        boolean mask = org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK);
-        boolean cull = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_CULL_FACE);
-        boolean fog = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_FOG);
-        boolean lighting = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_LIGHTING);
-        boolean texture = isTextureEnabled();
         try {
             GlStateManager.disableTexture2D();
             GlStateManager.disableFog();
@@ -105,15 +98,15 @@ public class BackroomsSkyRenderer extends IRenderHandler {
             }
         } finally {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            GlStateManager.depthMask(mask);
-            setFlag(depth, GlStateManager::enableDepth, GlStateManager::disableDepth);
-            setFlag(cull, GlStateManager::enableCull, GlStateManager::disableCull);
-            setFlag(alpha, GlStateManager::enableAlpha, GlStateManager::disableAlpha);
-            setFlag(fog, GlStateManager::enableFog, GlStateManager::disableFog);
-            setFlag(lighting, GlStateManager::enableLighting, GlStateManager::disableLighting);
-            setFlag(texture, GlStateManager::enableTexture2D, GlStateManager::disableTexture2D);
-            setFlag(blend, GlStateManager::enableBlend, GlStateManager::disableBlend);
+            GlStateManager.depthMask(true);
+            GlStateManager.enableDepth();
+            GlStateManager.enableCull();
+            GlStateManager.enableAlpha();
+            GlStateManager.enableFog();
+            GlStateManager.enableTexture2D();
+            GlStateManager.disableBlend();
             GlStateManager.popMatrix();
+            com.aaaa0ggmc.legacyroom.core.ProfilerBridge.end("legacyroom:sky_render", t0);
         }
     }
 

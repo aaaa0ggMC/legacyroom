@@ -66,6 +66,7 @@ public abstract class ChunkGeneratorBackroomsBase implements IChunkGenerator {
 
     @Override
     public Chunk generateChunk(int x, int z) {
+        long t0 = com.aaaa0ggmc.legacyroom.core.ProfilerBridge.begin();
         ChunkPrimer primer = new ChunkPrimer();
         buildTerrain(x, z, primer);
         fillBedrock(primer);
@@ -76,7 +77,12 @@ public abstract class ChunkGeneratorBackroomsBase implements IChunkGenerator {
         for (int i = 0; i < biomes.length; i++) {
             biomes[i] = id;
         }
-        chunk.generateSkylightMap();
+        if (level.hasSky()) {
+            chunk.generateSkylightMap();
+        } else {
+            chunk.resetRelightChecks();
+        }
+        com.aaaa0ggmc.legacyroom.core.ProfilerBridge.end("legacyroom:chunkgen_" + level.getKey(), t0);
         return chunk;
     }
 

@@ -37,7 +37,6 @@ public class BlockFluorescentLight extends Block {
         setHardness(1.0f);
         setResistance(3.0f);
         setLightLevel(1.0f);
-        setTickRandomly(true);
         setDefaultState(blockState.getBaseState().withProperty(LIT, Boolean.TRUE));
     }
 
@@ -49,20 +48,6 @@ public class BlockFluorescentLight extends Block {
     @Override
     public int getLightValue(IBlockState state, IBlockAccess world, BlockPos pos) {
         return state.getValue(LIT) ? 15 : 0;
-    }
-
-    @Override
-    public void updateTick(World world, BlockPos pos, IBlockState state, Random rand) {
-        if (world.isRemote) {
-            return;
-        }
-        boolean lit = state.getValue(LIT);
-        if (lit && rand.nextFloat() < 0.08f) {
-            world.setBlockState(pos, state.withProperty(LIT, Boolean.FALSE), 3);
-            world.scheduleUpdate(pos, this, 4 + rand.nextInt(12));
-        } else if (!lit) {
-            world.setBlockState(pos, state.withProperty(LIT, Boolean.TRUE), 3);
-        }
     }
 
     @Override

@@ -87,7 +87,12 @@ public final class BackroomsRenderHandler {
         if (intensity <= 0.001F) {
             return;
         }
-        drawAtmosphere(mc, level, intensity, event.getPartialTicks());
+        long t0 = com.aaaa0ggmc.legacyroom.core.ProfilerBridge.begin();
+        try {
+            drawAtmosphere(mc, level, intensity, event.getPartialTicks());
+        } finally {
+            com.aaaa0ggmc.legacyroom.core.ProfilerBridge.end("legacyroom:overlay_render", t0);
+        }
     }
 
     private static void drawAtmosphere(Minecraft mc, LevelId level, float intensity, float partialTicks) {
@@ -99,13 +104,6 @@ public final class BackroomsRenderHandler {
         float time = mc.world.getTotalWorldTime() + partialTicks;
 
         GlStateManager.pushMatrix();
-        boolean blend = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND);
-        boolean alpha = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_ALPHA_TEST);
-        boolean depth = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_DEPTH_TEST);
-        boolean mask = org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK);
-        boolean cull = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_CULL_FACE);
-        boolean lighting = org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_LIGHTING);
-        boolean texture = isTextureEnabled();
         try {
             GlStateManager.matrixMode(5889);
             GlStateManager.pushMatrix();
@@ -169,13 +167,12 @@ public final class BackroomsRenderHandler {
             GlStateManager.matrixMode(5889);
             GlStateManager.popMatrix();
             GlStateManager.matrixMode(5888);
-            GlStateManager.depthMask(mask);
-            setFlag(depth, GlStateManager::enableDepth, GlStateManager::disableDepth);
-            setFlag(cull, GlStateManager::enableCull, GlStateManager::disableCull);
-            setFlag(alpha, GlStateManager::enableAlpha, GlStateManager::disableAlpha);
-            setFlag(lighting, GlStateManager::enableLighting, GlStateManager::disableLighting);
-            setFlag(texture, GlStateManager::enableTexture2D, GlStateManager::disableTexture2D);
-            setFlag(blend, GlStateManager::enableBlend, GlStateManager::disableBlend);
+            GlStateManager.depthMask(true);
+            GlStateManager.enableDepth();
+            GlStateManager.enableCull();
+            GlStateManager.enableAlpha();
+            GlStateManager.enableTexture2D();
+            GlStateManager.disableBlend();
             GlStateManager.popMatrix();
         }
     }
@@ -251,7 +248,7 @@ public final class BackroomsRenderHandler {
         if (alpha <= 0.001F) {
             return;
         }
-        int gap = Math.max(3, height / 90);
+        int gap = Math.max(12, height / 45);
         float drift = (time * 0.35F) % gap;
         Tessellator tess = Tessellator.getInstance();
         BufferBuilder buf = tess.getBuffer();

@@ -42,10 +42,13 @@ public class BlockSteamPipe extends Block {
 
     @Override
     public void updateTick(World world, BlockPos pos, IBlockState state, Random rand) {
-        if (world.isRemote || rand.nextFloat() > 0.35f) {
+        if (world.isRemote || rand.nextFloat() > 0.06f) {
             return;
         }
-        world.playSound(null, pos, ModSounds.STEAM_HISS, SoundCategory.BLOCKS, 0.6f, 0.85f + rand.nextFloat() * 0.3f);
+        if (!world.isAnyPlayerWithinRangeAt(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 16.0)) {
+            return;
+        }
+        world.playSound(null, pos, ModSounds.STEAM_HISS, SoundCategory.BLOCKS, 0.55f, 0.85f + rand.nextFloat() * 0.3f);
         AxisAlignedBB box = new AxisAlignedBB(pos).grow(STEAM_RANGE);
         List<Entity> nearby = world.getEntitiesWithinAABB(Entity.class, box);
         for (Entity entity : nearby) {
@@ -62,7 +65,7 @@ public class BlockSteamPipe extends Block {
 
     @Override
     public void randomDisplayTick(IBlockState state, World world, BlockPos pos, Random rand) {
-        if (rand.nextFloat() > 0.45f) {
+        if (rand.nextFloat() > 0.10f) {
             return;
         }
         double x = pos.getX() + 0.5 + (rand.nextDouble() - 0.5) * 0.6;

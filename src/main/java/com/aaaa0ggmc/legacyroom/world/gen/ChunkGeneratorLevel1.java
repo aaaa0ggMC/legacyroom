@@ -15,9 +15,9 @@ import java.util.Random;
  */
 public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
 
-    private static final int BASE_Y = 16;
+    private static final int BASE_Y = 28;
     private static final int STORY_H = 12;
-    private static final int STORIES = 15; // Y=16..195; story 4 => floorY=64
+    private static final int STORIES = 6; // Y=28..99; story 3 => floorY=64
 
     public ChunkGeneratorLevel1(World world) {
         super(world, 0x1A8E1L);
@@ -52,9 +52,9 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
             long storySeed = seed ^ (story * 0xBF58476D1CE4E5B9L);
 
             int zone;
-            if (story <= 2) {
+            if (story <= 1) {
                 zone = 2; // Flooded lower basements
-            } else if (story >= 10) {
+            } else if (story >= 5) {
                 zone = 3; // Eerie upper cable-draped halls
             } else {
                 zone = macroZone(seed ^ ((story / 2) * 0x94D049BBL), wx0 + 8, wz0 + 8, 88, 4);
@@ -146,8 +146,8 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
                 fillColumn(primer, 7, floorY + 1, ceilY + 1, 7, ladder);
             }
 
-            // M.E.G. abandoned outpost on main story 4 or story 7
-            if (outpostChunk && (story == 4 || story == 7)) {
+            // M.E.G. abandoned outpost on main story 3 or story 4
+            if (outpostChunk && (story == 3 || story == 4)) {
                 buildMegOutpost(primer, floorY, ceilY, caution, grate, lamp, crate, shelf);
             }
 
@@ -159,9 +159,9 @@ public class ChunkGeneratorLevel1 extends ChunkGeneratorBackroomsBase {
             }
         }
 
-        // Safe spawn pocket on story 4 (Y=64) in chunk (0,0)
+        // Safe spawn pocket on story 3 (Y=64) in chunk (0,0)
         if (chunkX == 0 && chunkZ == 0) {
-            int spawnY = BASE_Y + 4 * STORY_H; // 64
+            int spawnY = BASE_Y + 3 * STORY_H; // 64
             fillBox(primer, 5, spawnY, 5, 11, spawnY, 11, floor);
             fillBox(primer, 5, spawnY + 1, 5, 11, spawnY + 5, 11, AIR);
         }
