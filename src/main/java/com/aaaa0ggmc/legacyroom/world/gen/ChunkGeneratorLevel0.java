@@ -120,7 +120,15 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
         VerticalConnectorPass.Palette pal = new VerticalConnectorPass.Palette(
                 p.carpet, p.carpet, p.yellow, p.trim, p.black, p.lightOn, p.tile);
         boolean spawnChunk = chunkX == 0 && chunkZ == 0;
-        boolean hallLock = interior[9][9]; // connector landings would float in the hall void
+        boolean hallLock = false; // never carve connectors into a chunk bordering/overlapping a hall void
+        for (int hx = 0; hx < 18 && !hallLock; hx++) {
+            for (int hz = 0; hz < 18; hz++) {
+                if (interior[hx][hz]) {
+                    hallLock = true;
+                    break;
+                }
+            }
+        }
         boolean prevShaft = false;
         for (int story = 0; story < STORIES - 1; story++) {
             boolean stair = VerticalConnectorPass.hasUpwardStairwell(seed, chunkX, chunkZ, story, MAX_STORY, 3);

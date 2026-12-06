@@ -577,19 +577,32 @@ public class ChunkGeneratorLevel4 extends ChunkGeneratorBackroomsBase {
     // Vertical cores
     // ------------------------------------------------------------------
 
+    private static boolean isStairChunk(int chunkX, int chunkZ) {
+        if (chunkX == 0 && chunkZ == 0) {
+            return false; // keep spawn lobby open; spawn tower stair lives in (0, 1)
+        }
+        if (chunkX == 0 && chunkZ == 1) {
+            return true;
+        }
+        return Math.floorMod(chunkX, CORE) == 0 && Math.floorMod(chunkZ, CORE) == 0;
+    }
+
     private static boolean isCore(int wx, int wz) {
-        int mx = Math.floorMod(wx, CORE * 16);
-        int mz = Math.floorMod(wz, CORE * 16);
-        return mx >= 4 && mx <= 11 && mz >= 5 && mz <= 10;
+        if (!isStairChunk(wx >> 4, wz >> 4)) {
+            return false;
+        }
+        int lx = wx & 15;
+        int lz = wz & 15;
+        return lx >= 4 && lx <= 11 && lz >= 5 && lz <= 10;
     }
 
     /**
-     * Spacious switchback stairwell every 4 chunks. Solid stair mass (no 1-block
-     * gaps), 6 blocks of headroom, west + east doorways per story, and an open
-     * rooftop penthouse exit. Never sealed at the top.
+     * Spacious switchback stairwell every 4 chunks (plus spawn tower chunk (0,1)).
+     * Solid stair mass (no 1-block gaps), 6 blocks of headroom, west + east doorways
+     * per story, and an open rooftop penthouse exit. Never sealed at the top.
      */
     private void stairCore(ChunkPrimer primer, int chunkX, int chunkZ, Pal p, long s) {
-        if (Math.floorMod(chunkX, CORE) != 0 || Math.floorMod(chunkZ, CORE) != 0) {
+        if (!isStairChunk(chunkX, chunkZ)) {
             return;
         }
         int wx = chunkX * 16 + 8;

@@ -785,16 +785,19 @@ public class ChunkGeneratorLevel94 extends ChunkGeneratorBackroomsBase {
                 }
             }
         }
-        // Entry gaps (2-wide, aligned with the porch lanes) on door side and opposite.
+        // Arched entry portals (2-wide x 3-tall, aligned with porch lanes) keeping the
+        // overhead colonnade beam at floor+4 continuous so no stub cantilevers over air.
         int doorX = dir == 0 ? x1 : (dir == 1 ? x0 : x0 + w / 2);
         int doorZ = dir == 2 ? z1 : (dir == 3 ? z0 : z0 + d / 2);
         for (int off = 0; off <= 1; off++) {
             int gx = doorX + (dir >= 2 ? off : 0);
             int gz = doorZ + (dir < 2 ? off : 0);
-            fillColumn(primer, gx, floor + 1, floor + 4, gz, AIR);
+            fillColumn(primer, gx, floor + 1, floor + 3, gz, AIR);
+            set(primer, gx, floor + 4, gz, plaster);
             int ox = doorX + (dir == 0 ? -(w - 1) : (dir == 1 ? (w - 1) : 0)) + (dir >= 2 ? off : 0);
             int oz = doorZ + (dir == 2 ? -(d - 1) : (dir == 3 ? (d - 1) : 0)) + (dir < 2 ? off : 0);
-            fillColumn(primer, ox, floor + 1, floor + 4, oz, AIR);
+            fillColumn(primer, ox, floor + 1, floor + 3, oz, AIR);
+            set(primer, ox, floor + 4, oz, plaster);
         }
         // Plaster cross path + garden quadrants.
         for (int x = x0 + 1; x < x1; x++) {
@@ -929,16 +932,19 @@ public class ChunkGeneratorLevel94 extends ChunkGeneratorBackroomsBase {
                 }
             }
         }
-        // Abstract geometric dreamcore sculpture (offset stacked cubes).
+        // Abstract geometric dreamcore sculpture (grounded stepped modernist cubes).
         if (chance(seed, wx0, wz0, 96, 0.4f)) {
             int sx = 11;
             int sz = 3;
-            int y = height[sx][sz];
-            set(primer, sx, y + 1, sz, blue);
-            set(primer, sx, y + 2, sz, yellow);
-            set(primer, sx + 1, y + 2, sz + 1, white);
-            set(primer, sx + 1, y + 3, sz + 1, blue);
-            set(primer, sx, y + 3, sz, state(ModBlocks.DREAM_LAMP));
+            if (!road[sx][sz] && !road[sx + 1][sz] && !road[sx + 1][sz + 1]) {
+                int y = Math.max(height[sx][sz], Math.max(height[sx + 1][sz], height[sx + 1][sz + 1]));
+                fillColumn(primer, sx, height[sx][sz] + 1, y + 1, sz, blue);
+                set(primer, sx, y + 2, sz, yellow);
+                fillColumn(primer, sx + 1, height[sx + 1][sz] + 1, y + 1, sz, white);
+                fillColumn(primer, sx + 1, height[sx + 1][sz + 1] + 1, y + 2, sz + 1, white);
+                set(primer, sx + 1, y + 3, sz + 1, blue);
+                set(primer, sx, y + 3, sz, state(ModBlocks.DREAM_LAMP));
+            }
         }
     }
 
@@ -1108,7 +1114,7 @@ public class ChunkGeneratorLevel94 extends ChunkGeneratorBackroomsBase {
                 set(primer, x, topY, z, plaster);
                 fillColumn(primer, x, topY + 1, topY + 4, z, AIR);
                 int g = height[x][z];
-                if (g < topY - 1 && along == 2 && (side == -2 || side == 3)) {
+                if (g < topY - 1 && (along == 0 || along == 2) && (side == -2 || side == 3)) {
                     fillColumn(primer, x, g, topY - 1, z, plaster);
                 }
             }
