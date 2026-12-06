@@ -335,12 +335,15 @@ public final class VerticalConnectorPass {
             buildRoofPavilion(primer, facing, landU0, landU1, landV0, landV1, runEnd, widthA, widthB,
                     topFloorY, palette);
         } else {
-            // Ceiling one block above the 4-high foyer, light in the middle, mouth left open.
-            int ceilY = topFloorY + HEADROOM + 1;
+            // Embed landing lights flush inside the upper story's real ceiling instead of hanging a low slab.
+            int ceilY = findCeilingY(primer, facing, landU0 + 1, 6, topFloorY, storyH);
             for (int u = landU0; u <= landU1; u++) {
                 for (int v = landV0; v <= landV1; v++) {
                     if (u == runEnd && v >= widthA && v <= widthB) {
                         continue;
+                    }
+                    if (ceilY > topFloorY + HEADROOM + 1) {
+                        clearColumn(primer, facing, u, topFloorY + HEADROOM + 1, ceilY - 1, v);
                     }
                     boolean lamp = (u == landU0 + 1 || u == landU0 + 2) && (v == 6 || v == 7);
                     put(primer, facing, u, ceilY, v, lamp ? light : ceiling);
@@ -489,11 +492,14 @@ public final class VerticalConnectorPass {
         if (openRoof) {
             buildEllRoof(primer, facing, foyerU0, foyerU1, foyerV0, foyerV1, legBu0, legBu1, topFloorY, palette);
         } else {
-            int ceilY = topFloorY + HEADROOM + 1;
+            int ceilY = findCeilingY(primer, facing, legBu0, foyerV0 + 1, topFloorY, storyH);
             for (int u = foyerU0; u <= foyerU1; u++) {
                 for (int v = foyerV0; v <= foyerV1; v++) {
                     if (v == foyerV0 && u >= legBu0 && u <= legBu1) {
                         continue;
+                    }
+                    if (ceilY > topFloorY + HEADROOM + 1) {
+                        clearColumn(primer, facing, u, topFloorY + HEADROOM + 1, ceilY - 1, v);
                     }
                     boolean lamp = (u == legBu0 || u == legBu1) && (v == foyerV0 + 1 || v == foyerV0 + 2);
                     put(primer, facing, u, ceilY, v, lamp ? light : ceiling);
@@ -573,11 +579,30 @@ public final class VerticalConnectorPass {
             putRaw(primer, px, topFloorY + 1, pz, wall);
         }
 
-        // A light on the near rim so the drop is readable. Ceiling state is used if it is not air.
-        // Prefer the caller ceiling state for the rim lamp when it is a real block.
-        IBlockState ceil = orAir(palette.ceiling);
-        IBlockState lamp = ceil.getBlock() == Blocks.AIR ? light : ceil;
-        putRaw(primer, rx0 + 2, topFloorY + 4, rz0, lamp);
+        // Embed a pair of lights flush into the upper story's real ceiling above the atrium rim
+        // (never hang a floating block below the ceiling).
+        int ceilY = findCeilingYRaw(primer, rx0 + 2, rz0, topFloorY, topFloorY - floorY);
+        if (light.getBlock() != Blocks.AIR) {
+            putRaw(primer, rx0 + 2, ceilY, rz0, light);
+            putRaw(primer, rx1 - 2, ceilY, rz1, light);
+        }
+    }
+
+    private static int findCeilingY(ChunkPrimer primer, int facing, int u, int v, int topFloorY, int storyH) {
+        int x = localX(facing, u, v);
+        int z = localZ(facing, u, v);
+        return findCeilingYRaw(primer, x, z, topFloorY, storyH);
+    }
+
+    private static int findCeilingYRaw(ChunkPrimer primer, int x, int z, int topFloorY, int storyH) {
+        int minY = topFloorY + HEADROOM + 1;
+        int maxY = Math.min(254, topFloorY + Math.max(HEADROOM + 1, storyH - 1));
+        for (int y = minY; y <= maxY; y++) {
+            if (x >= 0 && x <= 15 && z >= 0 && z <= 15 && primer.getBlockState(x, y, z).getBlock() != Blocks.AIR) {
+                return y;
+            }
+        }
+        return minY;
     }
 
     // ---------------------------------------------------------------------
