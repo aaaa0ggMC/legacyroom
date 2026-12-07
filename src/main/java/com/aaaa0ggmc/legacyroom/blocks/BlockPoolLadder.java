@@ -37,12 +37,19 @@ import javax.annotation.Nullable;
  *   hides its side walls cleanly ({@code BlockLiquid.shouldSideBeRendered}) and keeps flat height
  *   ({@code BlockFluidRenderer.getFluidHeight}) with ZERO fake plastic water plate and full shader
  *   compatibility on both OptiFine and Actinium/Iris.
+ * - Deck-mounted mode: when placed in DRY AIR directly above a genuine {@code minecraft:water}
+ *   block ({@code OVER_WATER = true}, computed in {@link #getActualState}, never stored in meta),
+ *   the ladder renders as an overhanging pool ladder whose rails descend into the untouched
+ *   water below and whose grab handles anchor onto the pool curb behind it. The water block
+ *   itself stays 100% vanilla so Complementary/Actinium shade and cull it natively.
  */
 public class BlockPoolLadder extends BlockCrossDeco {
 
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
     public static final PropertyBool WATERLOGGED = PropertyBool.create("waterlogged");
     public static final PropertyInteger LEVEL = BlockLiquid.LEVEL;
+    /** Unstored visual property: dry ladder mounted on the pool rim directly above real water. */
+    public static final PropertyBool OVER_WATER = PropertyBool.create("over_water");
 
     // Base NORTH facing = ladder hugs SOUTH (+Z) wall; rotated CW for EAST/SOUTH/WEST
     private static final AxisAlignedBB BOX_NORTH = new AxisAlignedBB(0.125D, 0.0D, 0.75D, 0.875D, 1.0D, 1.0D);
@@ -50,12 +57,19 @@ public class BlockPoolLadder extends BlockCrossDeco {
     private static final AxisAlignedBB BOX_SOUTH = BlockDirectionalShaped.rotateCW(BOX_EAST);
     private static final AxisAlignedBB BOX_WEST  = BlockDirectionalShaped.rotateCW(BOX_SOUTH);
 
+    // Deck-mounted overhang: grab handles + flanges reach back over the curb (z up to 22.2/16)
+    private static final AxisAlignedBB DECK_NORTH = new AxisAlignedBB(0.1D, 0.0D, 0.8125D, 0.9D, 0.7875D, 1.3875D);
+    private static final AxisAlignedBB DECK_EAST  = BlockDirectionalShaped.rotateCW(DECK_NORTH);
+    private static final AxisAlignedBB DECK_SOUTH = BlockDirectionalShaped.rotateCW(DECK_EAST);
+    private static final AxisAlignedBB DECK_WEST  = BlockDirectionalShaped.rotateCW(DECK_SOUTH);
+
     public BlockPoolLadder(String name) {
         super(name, Material.IRON, SoundType.METAL, 3.0f, 0.0f, true);
         setDefaultState(blockState.getBaseState()
                 .withProperty(FACING, EnumFacing.NORTH)
                 .withProperty(WATERLOGGED, false)
-                .withProperty(LEVEL, 0));
+                .withProperty(LEVEL, 0)
+                .withProperty(OVER_WATER, false));
     }
 
     public static IBlockState withState(Block block, EnumFacing facing, boolean waterlogged) {
@@ -71,7 +85,7 @@ public class BlockPoolLadder extends BlockCrossDeco {
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, FACING, WATERLOGGED, LEVEL);
+        return new BlockStateContainer(this, FACING, WATERLOGGED, LEVEL, OVER_WATER);
     }
 
     @Override
@@ -79,7 +93,8 @@ public class BlockPoolLadder extends BlockCrossDeco {
         return getDefaultState()
                 .withProperty(FACING, EnumFacing.byHorizontalIndex(meta & 3))
                 .withProperty(WATERLOGGED, (meta & 4) != 0)
-                .withProperty(LEVEL, 0);
+                .withProperty(LEVEL, 0)
+                .withProperty(OVER_WATER, false);
     }
 
     @Override
@@ -127,7 +142,9 @@ public class BlockPoolLadder extends BlockCrossDeco {
             EnumFacing preferred = placer.getHorizontalFacing().getOpposite();
             facing = resolveWallFacing(world, pos, preferred);
         }
-        boolean wet = hasAdjacentWater(world, pos);
+        // Placing into a water block (pool wall at water level) waterlogs the ladder;
+        // placing in dry air above water keeps it dry and getActualState flags OVER_WATER.
+        boolean wet = hasAdjacentWater(world, pos) || world.getBlockState(pos).getMaterial() == Material.WATER;
         return getDefaultState()
                 .withProperty(FACING, facing)
                 .withProperty(WATERLOGGED, wet)
@@ -138,10 +155,14 @@ public class BlockPoolLadder extends BlockCrossDeco {
     public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
         EnumFacing facing = resolveWallFacing(world, pos, state.getValue(FACING));
         boolean wet = state.getValue(WATERLOGGED) || hasAdjacentWater(world, pos);
-        if (facing != state.getValue(FACING) || wet != state.getValue(WATERLOGGED)) {
-            return state.withProperty(FACING, facing).withProperty(WATERLOGGED, wet);
+        boolean overWater = false;
+        if (!wet && world != null && pos != null) {
+            IBlockState below = world.getBlockState(pos.down());
+            overWater = below.getMaterial() == Material.WATER && !(below.getBlock() instanceof BlockPoolLadder);
         }
-        return state;
+        return state.withProperty(FACING, facing)
+                .withProperty(WATERLOGGED, wet)
+                .withProperty(OVER_WATER, overWater);
     }
 
     private static EnumFacing resolveWallFacing(IBlockAccess world, BlockPos pos, EnumFacing preferred) {
@@ -156,12 +177,24 @@ public class BlockPoolLadder extends BlockCrossDeco {
             return direct;
         }
         BlockPos down = pos.down();
-        if (world.getBlockState(down).getBlock() instanceof BlockPoolLadder) {
+        IBlockState below = world.getBlockState(down);
+        // Deck-mounted overhang: no wall at our level, but real water below means the
+        // pool curb wall sits one block down, behind the ladder. Hug that curb.
+        if (below.getMaterial() == Material.WATER && !(below.getBlock() instanceof BlockPoolLadder)) {
+            if (isWall(world, down.offset(preferred.getOpposite()))) {
+                return preferred;
+            }
+            EnumFacing curb = findDirectWall(world, down);
+            if (curb != null) {
+                return curb;
+            }
+        }
+        if (below.getBlock() instanceof BlockPoolLadder) {
             EnumFacing belowWall = findDirectWall(world, down);
             if (belowWall != null) {
                 return belowWall;
             }
-            return world.getBlockState(down).getValue(FACING);
+            return below.getValue(FACING);
         }
         BlockPos up = pos.up();
         if (world.getBlockState(up).getBlock() instanceof BlockPoolLadder) {
@@ -202,6 +235,19 @@ public class BlockPoolLadder extends BlockCrossDeco {
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
         EnumFacing facing = resolveWallFacing(source, pos, state.getValue(FACING));
+        boolean deck = state.getProperties().containsKey(OVER_WATER) && state.getValue(OVER_WATER);
+        if (!deck && source != null && pos != null && !state.getValue(WATERLOGGED) && !hasAdjacentWater(source, pos)) {
+            IBlockState below = source.getBlockState(pos.down());
+            deck = below.getMaterial() == Material.WATER && !(below.getBlock() instanceof BlockPoolLadder);
+        }
+        if (deck) {
+            switch (facing) {
+                case EAST:  return DECK_EAST;
+                case SOUTH: return DECK_SOUTH;
+                case WEST:  return DECK_WEST;
+                default:    return DECK_NORTH;
+            }
+        }
         switch (facing) {
             case EAST:  return BOX_EAST;
             case SOUTH: return BOX_SOUTH;

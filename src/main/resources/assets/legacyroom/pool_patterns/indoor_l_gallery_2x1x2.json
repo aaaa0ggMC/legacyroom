@@ -500,7 +500,8 @@
         2,
         26
       ],
-      "block": "pool_lane_rope"
+      "block": "pool_lane_rope",
+      "facing": "NORTH"
     },
     {
       "op": "line",
@@ -514,7 +515,8 @@
         2,
         6
       ],
-      "block": "pool_lane_rope"
+      "block": "pool_lane_rope",
+      "facing": "EAST"
     },
     {
       "op": "set",
@@ -549,7 +551,7 @@
       "z": 6,
       "y0": 1,
       "y1": 1,
-      "block": "pool_ladder"
+      "block": "~"
     },
     {
       "op": "column",
@@ -557,7 +559,7 @@
       "z": 3,
       "y0": 1,
       "y1": 1,
-      "block": "pool_ladder"
+      "block": "~"
     },
     {
       "op": "column",
@@ -565,7 +567,7 @@
       "z": 20,
       "y0": 1,
       "y1": 1,
-      "block": "pool_ladder"
+      "block": "~"
     },
     {
       "op": "arch",
@@ -650,6 +652,36 @@
       "height": 4,
       "water": false,
       "center": 8
+    },
+    {
+      "op": "set",
+      "pos": [
+        3,
+        2,
+        6
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
+    },
+    {
+      "op": "set",
+      "pos": [
+        18,
+        2,
+        3
+      ],
+      "block": "pool_ladder",
+      "facing": "SOUTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        18,
+        2,
+        20
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
     }
   ],
   "poi_slots": [

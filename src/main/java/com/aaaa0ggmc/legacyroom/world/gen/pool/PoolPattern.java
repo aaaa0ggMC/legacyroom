@@ -264,8 +264,66 @@ public final class PoolPattern {
     }
 
     private void sanitizeAndOrientProps(IBlockState[][][] g) {
-        // Pass 1: Remove any freestanding ladder voxel lacking a solid wall directly behind it,
-        //         and orient remaining wall-mounted ladders + compute DRY/SURFACE/SUBMERGED waterlogging.
+        // WP-4B universal structural safety net. Each pass enforces one TerrainAuditor invariant so
+        // that NO floating pillar, water-resting pillar, misplaced lane rope, submerged ladder or
+        // dangling glass can ever be stamped, regardless of what the source JSON declared.
+        sanitizePoolLadders(g);   // Pass 1: deck-mounted pool ladders (restore submerged water)
+        groundPillars(g);         // Pass 2: pillar grounding / hanging-pillar elimination
+        sanitizeLaneRopes(g);     // Pass 3: lane rope water-support + auto-orientation
+        cleanupDanglingGlass(g);  // Pass 4: iterative dangling-glass removal
+        sanitizeFloorProps(g);    // Pass 5: handrail / lounger / dry-prop floor support
+    }
+
+    /**
+     * Pass 1 — WP-4A deck-mounted ladder contract. Any {@code pool_ladder} sitting in / horizontally
+     * adjacent to water breaks shader water, so the whole submerged column is restored to real
+     * {@code minecraft:water} and ONE dry deck-mounted ladder is mounted at {@code waterTopY + 1}
+     * facing away from a solid opaque curb. Dry wall-hugging shaft ladders are left untouched.
+     */
+    private void sanitizePoolLadders(IBlockState[][][] g) {
+        IBlockState water = Blocks.WATER.getDefaultState();
+        IBlockState air = Blocks.AIR.getDefaultState();
+        for (int x = 0; x < sx; x++) {
+            for (int z = 0; z < sz; z++) {
+                int waterTopY = -1;
+                boolean hasWetLadder = false;
+                for (int y = 0; y < sy; y++) {
+                    boolean isLadder = g[x][y][z].getBlock() instanceof BlockPoolLadder;
+                    boolean wet = isWater(g, x, y, z)
+                            || (isLadder && (isWater(g, x + 1, y, z) || isWater(g, x - 1, y, z)
+                                || isWater(g, x, y, z + 1) || isWater(g, x, y, z - 1) || isWater(g, x, y + 1, z)));
+                    if (wet) {
+                        waterTopY = y;
+                        if (isLadder) hasWetLadder = true;
+                    }
+                }
+                if (!hasWetLadder || waterTopY < 0) {
+                    continue;
+                }
+                // Restore every submerged ladder voxel in this water column back to real water.
+                for (int y = 0; y <= waterTopY; y++) {
+                    if (g[x][y][z].getBlock() instanceof BlockPoolLadder) {
+                        g[x][y][z] = water;
+                    }
+                }
+                // Mount ONE dry deck ladder strictly in air directly above the top water cell,
+                // facing away from a solid opaque curb wall at waterTopY. If no valid rim exists,
+                // leave the restored water alone (never stamp a broken ladder).
+                int deckY = waterTopY + 1;
+                if (deckY < sy) {
+                    Block deckBlk = g[x][deckY][z].getBlock();
+                    boolean deckFree = g[x][deckY][z].getMaterial() == Material.AIR || deckBlk instanceof BlockPoolLadder;
+                    EnumFacing wallFacing = findWallFacing(g, x, waterTopY, z);
+                    if (deckFree && wallFacing != null) {
+                        g[x][deckY][z] = BlockPoolLadder.withState(ModBlocks.POOL_LADDER, wallFacing, false);
+                    } else if (deckBlk instanceof BlockPoolLadder) {
+                        g[x][deckY][z] = air; // no valid curb -> remove the broken ladder
+                    }
+                }
+            }
+        }
+        // Remaining ladders are DRY: validate deck-mounted ones against their curb, and snap / strip
+        // wall-hugging shaft ladders. Never waterlog a dry ladder (that would fake a water voxel).
         for (int x = 0; x < sx; x++) {
             for (int z = 0; z < sz; z++) {
                 for (int y = 0; y < sy; y++) {
@@ -273,21 +331,196 @@ public final class PoolPattern {
                     if (!(blk instanceof BlockPoolLadder)) {
                         continue;
                     }
-                    EnumFacing facing = findWallFacing(g, x, y, z);
-                    if (facing == null) {
-                        // Never allow freestanding ladders poking into empty air or standing in midair!
-                        g[x][y][z] = isAdjacentWater(g, x, y, z) && !isAirAboveOrSide(g, x, y, z)
-                                ? Blocks.WATER.getDefaultState() : Blocks.AIR.getDefaultState();
+                    if (y > 0 && isWater(g, x, y - 1, z)) {
+                        // Dry deck-mounted ladder directly above water: must hug a solid curb at waterTopY.
+                        EnumFacing curb = findWallFacing(g, x, y - 1, z);
+                        g[x][y][z] = curb != null
+                                ? BlockPoolLadder.withState(blk, curb, false) : air;
                         continue;
                     }
-                    boolean wet = isAdjacentWater(g, x, y, z);
-                    g[x][y][z] = BlockPoolLadder.withState(blk, facing, wet);
+                    EnumFacing facing = findWallFacing(g, x, y, z);
+                    if (facing == null) {
+                        g[x][y][z] = air; // freestanding midair rung -> strip
+                    } else {
+                        g[x][y][z] = BlockPoolLadder.withState(blk, facing, false);
+                    }
                 }
             }
         }
+    }
 
-        // Pass 2: Enforce solid floor support for handrails & dry props, and align handrails ALONG pool/drop edges
-        //         (pool_handrail base NORTH runs along Z; EAST runs along X).
+    /**
+     * Pass 2 — pillar grounding. Any {@code tile_pillar} resting on water is extended straight down
+     * through the water to the solid pool floor. Any hanging pillar (air below with a pillar above,
+     * or lacking opposing solid arch supports) is either grounded to a nearby floor, converted to a
+     * {@code pool_tile_white} beam, or removed so zero {@code hanging_pillar} can be stamped.
+     */
+    private void groundPillars(IBlockState[][][] g) {
+        IBlockState pillar = ModBlocks.TILE_PILLAR.getDefaultState();
+        IBlockState white = ModBlocks.POOL_TILE_WHITE.getDefaultState();
+        IBlockState air = Blocks.AIR.getDefaultState();
+        boolean[][][] headroom = buildHeadroomMask();
+        for (int iter = 0; iter < 4; iter++) {
+            boolean changed = false;
+            for (int x = 0; x < sx; x++) {
+                for (int z = 0; z < sz; z++) {
+                    for (int y = 0; y < sy; y++) {
+                        if (g[x][y][z].getBlock() != ModBlocks.TILE_PILLAR) {
+                            continue;
+                        }
+                        // (a) Pillar resting on water -> run solidly down through water to the floor.
+                        if (y > 0 && isWater(g, x, y - 1, z)) {
+                            int yy = y - 1;
+                            while (yy >= 0 && isWater(g, x, yy, z)) {
+                                g[x][yy][z] = pillar;
+                                yy--;
+                                changed = true;
+                            }
+                            continue;
+                        }
+                        // (b) Hanging pillar: air below AND (pillar above OR no opposing arch support).
+                        boolean airBelow = y == 0 ? false : g[x][y - 1][z].getMaterial() == Material.AIR;
+                        if (!airBelow) {
+                            continue;
+                        }
+                        boolean sameAbove = y + 1 < sy && g[x][y + 1][z].getBlock() == ModBlocks.TILE_PILLAR;
+                        boolean archX = isSolid(g, x - 1, y, z) && isSolid(g, x + 1, y, z);
+                        boolean archZ = isSolid(g, x, y, z - 1) && isSolid(g, x, y, z + 1);
+                        if (!sameAbove && (archX || archZ)) {
+                            continue; // legitimately supported arch ring voxel
+                        }
+                        // Try to ground onto a solid floor within 4 blocks through clear air. Skip
+                        // grounding if this pillar itself sits in a doorway / stair headroom zone.
+                        int grounded = -1;
+                        if (!headroom[x][y][z]) {
+                            for (int d = 1; d <= 4 && y - d >= 0; d++) {
+                                int yy = y - d;
+                                if (isSolid(g, x, yy, z)) {
+                                    grounded = yy;
+                                    break;
+                                }
+                                if (g[x][yy][z].getMaterial() != Material.AIR || headroom[x][yy][z]) {
+                                    break;
+                                }
+                            }
+                        }
+                        if (grounded >= 0) {
+                            for (int yy = grounded + 1; yy < y; yy++) {
+                                g[x][yy][z] = pillar;
+                            }
+                            changed = true;
+                            continue;
+                        }
+                        // Otherwise treat as a horizontal beam (convert to white) or a floating stub (remove).
+                        boolean beamX = isSolidish(g, x - 1, y, z) && isSolidish(g, x + 1, y, z);
+                        boolean beamZ = isSolidish(g, x, y, z - 1) && isSolidish(g, x, y, z + 1);
+                        g[x][y][z] = (beamX || beamZ) ? white : air;
+                        changed = true;
+                    }
+                }
+            }
+            if (!changed) {
+                break;
+            }
+        }
+    }
+
+    /**
+     * Pass 3 — lane rope sanitization & auto-orientation. Ropes must float over water, never be
+     * isolated stubs, and their facing must align with the rope line (EAST for X-runs, NORTH for Z-runs).
+     */
+    private void sanitizeLaneRopes(IBlockState[][][] g) {
+        IBlockState air = Blocks.AIR.getDefaultState();
+        // First remove any rope not directly over water.
+        for (int x = 0; x < sx; x++) {
+            for (int y = 0; y < sy; y++) {
+                for (int z = 0; z < sz; z++) {
+                    if (g[x][y][z].getBlock() == ModBlocks.POOL_LANE_ROPE
+                            && (y == 0 || !isWater(g, x, y - 1, z))) {
+                        g[x][y][z] = air;
+                    }
+                }
+            }
+        }
+        // Then iteratively remove isolated 1-block stubs (cascading tips clean up too).
+        for (int iter = 0; iter < 3; iter++) {
+            boolean changed = false;
+            for (int x = 0; x < sx; x++) {
+                for (int y = 0; y < sy; y++) {
+                    for (int z = 0; z < sz; z++) {
+                        if (g[x][y][z].getBlock() != ModBlocks.POOL_LANE_ROPE) {
+                            continue;
+                        }
+                        boolean nbX = isRope(g, x - 1, y, z) || isRope(g, x + 1, y, z);
+                        boolean nbZ = isRope(g, x, y, z - 1) || isRope(g, x, y, z + 1);
+                        if (!nbX && !nbZ) {
+                            g[x][y][z] = air;
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            if (!changed) {
+                break;
+            }
+        }
+        // Finally force facing to align with the rope line.
+        for (int x = 0; x < sx; x++) {
+            for (int y = 0; y < sy; y++) {
+                for (int z = 0; z < sz; z++) {
+                    if (g[x][y][z].getBlock() != ModBlocks.POOL_LANE_ROPE) {
+                        continue;
+                    }
+                    boolean nbX = isRope(g, x - 1, y, z) || isRope(g, x + 1, y, z);
+                    boolean nbZ = isRope(g, x, y, z - 1) || isRope(g, x, y, z + 1);
+                    if (nbX && !nbZ) {
+                        g[x][y][z] = BlockDirectionalShaped.withFacing(ModBlocks.POOL_LANE_ROPE, EnumFacing.EAST);
+                    } else if (nbZ && !nbX) {
+                        g[x][y][z] = BlockDirectionalShaped.withFacing(ModBlocks.POOL_LANE_ROPE, EnumFacing.NORTH);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Pass 4 — iterative dangling-glass cleanup. Any {@code skylight_glass} over air with &lt;= 1
+     * horizontal solid/glass neighbor is a stray shard; remove it over several passes so cascading
+     * tips also clean up cleanly.
+     */
+    private void cleanupDanglingGlass(IBlockState[][][] g) {
+        IBlockState air = Blocks.AIR.getDefaultState();
+        for (int iter = 0; iter < 3; iter++) {
+            boolean changed = false;
+            for (int x = 0; x < sx; x++) {
+                for (int y = 0; y < sy; y++) {
+                    for (int z = 0; z < sz; z++) {
+                        if (g[x][y][z].getBlock() != ModBlocks.SKYLIGHT_GLASS) {
+                            continue;
+                        }
+                        if (y == 0 || g[x][y - 1][z].getMaterial() != Material.AIR) {
+                            continue;
+                        }
+                        int nb = 0;
+                        if (isGlassSupport(g, x - 1, y, z)) nb++;
+                        if (isGlassSupport(g, x + 1, y, z)) nb++;
+                        if (isGlassSupport(g, x, y, z - 1)) nb++;
+                        if (isGlassSupport(g, x, y, z + 1)) nb++;
+                        if (nb <= 1) {
+                            g[x][y][z] = air;
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            if (!changed) {
+                break;
+            }
+        }
+    }
+
+    /** Pass 5 — solid floor support for handrails & dry props, and edge-aligned handrail orientation. */
+    private void sanitizeFloorProps(IBlockState[][][] g) {
         for (int x = 0; x < sx; x++) {
             for (int y = 0; y < sy; y++) {
                 for (int z = 0; z < sz; z++) {
@@ -391,6 +624,81 @@ public final class PoolPattern {
     private boolean isWater(IBlockState[][][] g, int x, int y, int z) {
         if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return false;
         return g[x][y][z].getMaterial() == Material.WATER;
+    }
+
+    private boolean isRope(IBlockState[][][] g, int x, int y, int z) {
+        if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return false;
+        return g[x][y][z].getBlock() == ModBlocks.POOL_LANE_ROPE;
+    }
+
+    /** Horizontal glass support: any in-bounds non-air / non-water neighbor (solid OR glass). */
+    private boolean isGlassSupport(IBlockState[][][] g, int x, int y, int z) {
+        if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return false;
+        Material m = g[x][y][z].getMaterial();
+        return m != Material.AIR && m != Material.WATER;
+    }
+
+    /** Structural beam material: opaque solid cube or glass (used to detect horizontal lintels). */
+    private boolean isSolidish(IBlockState[][][] g, int x, int y, int z) {
+        if (x < 0 || x >= sx || y < 0 || y >= sy || z < 0 || z >= sz) return false;
+        IBlockState s = g[x][y][z];
+        return s.getMaterial().isSolid() && (s.isOpaqueCube() || s.getBlock() == ModBlocks.SKYLIGHT_GLASS);
+    }
+
+    /**
+     * Marks doorway approach corridors (connector clear_depth x 2-block standing height) and stair
+     * tread headroom (3 blocks above every tread) so pillar grounding never blocks circulation.
+     */
+    private boolean[][][] buildHeadroomMask() {
+        boolean[][][] mask = new boolean[sx][sy][sz];
+        for (Connector c : connectors) {
+            if (!c.face.getAxis().isHorizontal()) {
+                continue;
+            }
+            int dx = -c.face.getXOffset();
+            int dz = -c.face.getZOffset();
+            int half = c.width / 2;
+            for (int step = 0; step <= 2; step++) {
+                for (int w = -half; w < c.width - half; w++) {
+                    int tx = c.posX + dx * step + (dx != 0 ? 0 : w);
+                    int tz = c.posZ + dz * step + (dx != 0 ? w : 0);
+                    for (int dy = 1; dy <= 2; dy++) {
+                        int ty = c.posY + dy;
+                        if (tx >= 0 && tx < sx && ty >= 0 && ty < sy && tz >= 0 && tz < sz) {
+                            mask[tx][ty][tz] = true;
+                        }
+                    }
+                }
+            }
+        }
+        if (rawJson.has("ops") && rawJson.get("ops").isJsonArray()) {
+            for (JsonElement oe : rawJson.getAsJsonArray("ops")) {
+                JsonObject op = oe.getAsJsonObject();
+                if (!"stairs".equals(op.get("op").getAsString())) {
+                    continue;
+                }
+                JsonArray from = op.getAsJsonArray("from");
+                int fx = from.get(0).getAsInt(), fy = from.get(1).getAsInt(), fz = from.get(2).getAsInt();
+                EnumFacing dir = parseFacing(op.get("dir").getAsString(), EnumFacing.EAST);
+                int steps = op.get("steps").getAsInt();
+                int width = op.has("width") ? op.get("width").getAsInt() : 3;
+                int dx = dir.getXOffset(), dz = dir.getZOffset();
+                int px = dx != 0 ? 0 : 1, pz = dx != 0 ? 1 : 0;
+                for (int i = 0; i < steps; i++) {
+                    int tx = fx + dx * i, ty = fy + i, tz = fz + dz * i;
+                    for (int w = 0; w < width; w++) {
+                        int wx = tx + px * w, wz = tz + pz * w;
+                        for (int dy = 1; dy <= 3; dy++) {
+                            int wy = ty + dy;
+                            if (wx >= 0 && wx < sx && wy >= 0 && wy < sy && wz >= 0 && wz < sz) {
+                                mask[wx][wy][wz] = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return mask;
     }
 
     /**

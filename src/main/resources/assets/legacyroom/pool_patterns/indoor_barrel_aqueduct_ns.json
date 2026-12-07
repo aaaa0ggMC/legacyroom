@@ -376,7 +376,7 @@
       "z": 4,
       "y0": 1,
       "y1": 1,
-      "block": "pool_ladder"
+      "block": "~"
     },
     {
       "op": "column",
@@ -384,7 +384,7 @@
       "z": 27,
       "y0": 1,
       "y1": 1,
-      "block": "pool_ladder"
+      "block": "~"
     },
     {
       "op": "arch",
@@ -439,6 +439,26 @@
       "height": 4,
       "water": false,
       "center": 24
+    },
+    {
+      "op": "set",
+      "pos": [
+        3,
+        2,
+        4
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
+    },
+    {
+      "op": "set",
+      "pos": [
+        12,
+        2,
+        27
+      ],
+      "block": "pool_ladder",
+      "facing": "WEST"
     }
   ],
   "poi_slots": [

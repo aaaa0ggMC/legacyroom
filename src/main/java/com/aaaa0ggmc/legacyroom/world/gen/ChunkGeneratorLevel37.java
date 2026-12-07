@@ -12,7 +12,10 @@ import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolMegastructureSolver.Courtyard
 import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolMegastructureSolver.PlacedPattern;
 import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolMegastructureSolver.SolvedRegion;
 import com.aaaa0ggmc.legacyroom.world.gen.pool.PoolPattern;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
@@ -141,6 +144,142 @@ public class ChunkGeneratorLevel37 extends ChunkGeneratorBackroomsBase {
             set(primer, 5, 66, 10, BlockPoolLounger.withState(ModBlocks.POOL_LOUNGER, EnumFacing.NORTH, LoungerPart.FOOT));
             set(primer, 11, 66, 11, BlockDirectionalShaped.withFacing(ModBlocks.POOL_STEP_BENCH, EnumFacing.NORTH));
         }
+
+        // Pass 6 (WP-4B): Post-carve structural cleanup. shaveRoofForBridge / carveArchedDoor /
+        // carvePanoramicLoggia / dressRooftopRim / buildSkyBridge can shave the lower half of a
+        // rooftop pillar or glass arch, leaving the upper part floating in midair. Remove every
+        // hanging tile_pillar remnant and dangling skylight_glass shard so the TerrainAuditor
+        // invariants hold on the FINAL stamped chunk. Grounded architecture (loggia columns on the
+        // floorY+2 parapet, rim piers on the solid deck, bridge columns on the bridge floor) is
+        // never touched, and nothing is ever re-filled into carved bridge-clearance bands.
+        cleanupFloatingStructure(primer);
+    }
+
+    /**
+     * WP-4B chunk-level safety net, run after every stamp / carve / dress / bridge pass:
+     * <ul>
+     *   <li>Any {@code tile_pillar} resting on water is extended down through the water to solid ground.</li>
+     *   <li>Any hanging {@code tile_pillar} (air below with a pillar above, or lacking opposing solid
+     *       supports on BOTH sides of at least one axis) is converted to a white lintel when it reads
+     *       as a horizontal beam, otherwise removed. Carved clearance is never re-filled.</li>
+     *   <li>Any {@code skylight_glass} over air with &lt;= 1 horizontal solid/glass neighbor is removed
+     *       iteratively so cascading tips clean up too.</li>
+     * </ul>
+     */
+    private void cleanupFloatingStructure(ChunkPrimer primer) {
+        IBlockState white = state(ModBlocks.POOL_TILE_WHITE);
+        IBlockState pillar = state(ModBlocks.TILE_PILLAR);
+        Block pillarBlk = ModBlocks.TILE_PILLAR;
+        Block glassBlk = ModBlocks.SKYLIGHT_GLASS;
+
+        // (a) Pillars resting on water must run solidly down to the pool floor.
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                for (int wy = 2; wy <= 254; wy++) {
+                    if (primer.getBlockState(lx, wy, lz).getBlock() != pillarBlk) {
+                        continue;
+                    }
+                    int yy = wy - 1;
+                    while (yy >= 1 && primer.getBlockState(lx, yy, lz).getMaterial() == Material.WATER) {
+                        set(primer, lx, yy, lz, pillar);
+                        yy--;
+                    }
+                }
+            }
+        }
+
+        // (b) Hanging pillar remnants left by roof shaving / door & loggia carving. Iterate so a
+        //     removed lower segment exposes the next one above it (cascading column cleanup).
+        for (int iter = 0; iter < 6; iter++) {
+            boolean changed = false;
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int wy = 2; wy <= 254; wy++) {
+                        if (primer.getBlockState(lx, wy, lz).getBlock() != pillarBlk) {
+                            continue;
+                        }
+                        if (primer.getBlockState(lx, wy - 1, lz).getMaterial() != Material.AIR) {
+                            continue; // grounded (floor / step / water already handled above)
+                        }
+                        boolean sameAbove = wy < 254 && primer.getBlockState(lx, wy + 1, lz).getBlock() == pillarBlk;
+                        boolean archX = chunkSolidOrOutside(primer, lx - 1, wy, lz) && chunkSolidOrOutside(primer, lx + 1, wy, lz);
+                        boolean archZ = chunkSolidOrOutside(primer, lx, wy, lz - 1) && chunkSolidOrOutside(primer, lx, wy, lz + 1);
+                        if (!sameAbove && (archX || archZ)) {
+                            continue; // legitimately supported arch ring voxel
+                        }
+                        // Horizontal beam remnant (solid/glass on both opposing sides) -> white lintel;
+                        // vertical hanging stub -> remove. Never re-fill carved clearance below.
+                        boolean beamX = chunkSolidish(primer, lx - 1, wy, lz) && chunkSolidish(primer, lx + 1, wy, lz);
+                        boolean beamZ = chunkSolidish(primer, lx, wy, lz - 1) && chunkSolidish(primer, lx, wy, lz + 1);
+                        if (!sameAbove && (beamX || beamZ)) {
+                            set(primer, lx, wy, lz, white);
+                        } else {
+                            set(primer, lx, wy, lz, AIR);
+                        }
+                        changed = true;
+                    }
+                }
+            }
+            if (!changed) {
+                break;
+            }
+        }
+
+        // (c) Dangling glass shards (stray dome / arch tips after carving).
+        for (int iter = 0; iter < 3; iter++) {
+            boolean changed = false;
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int wy = 2; wy <= 254; wy++) {
+                        if (primer.getBlockState(lx, wy, lz).getBlock() != glassBlk) {
+                            continue;
+                        }
+                        if (primer.getBlockState(lx, wy - 1, lz).getMaterial() != Material.AIR) {
+                            continue;
+                        }
+                        int nb = 0;
+                        if (chunkGlassSupport(primer, lx - 1, wy, lz)) nb++;
+                        if (chunkGlassSupport(primer, lx + 1, wy, lz)) nb++;
+                        if (chunkGlassSupport(primer, lx, wy, lz - 1)) nb++;
+                        if (chunkGlassSupport(primer, lx, wy, lz + 1)) nb++;
+                        if (nb <= 1) {
+                            set(primer, lx, wy, lz, AIR);
+                            changed = true;
+                        }
+                    }
+                }
+            }
+            if (!changed) {
+                break;
+            }
+        }
+    }
+
+    /** Solid opaque support; out-of-chunk neighbors are treated leniently as potentially solid. */
+    private static boolean chunkSolidOrOutside(ChunkPrimer primer, int lx, int wy, int lz) {
+        if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || wy < 1 || wy > 254) {
+            return true;
+        }
+        IBlockState s = primer.getBlockState(lx, wy, lz);
+        return s.getMaterial().isSolid() && s.isOpaqueCube();
+    }
+
+    /** Beam material: opaque solid cube or glass (out-of-chunk treated as potentially solid). */
+    private static boolean chunkSolidish(ChunkPrimer primer, int lx, int wy, int lz) {
+        if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || wy < 1 || wy > 254) {
+            return true;
+        }
+        IBlockState s = primer.getBlockState(lx, wy, lz);
+        return s.getMaterial().isSolid() && (s.isOpaqueCube() || s.getBlock() == ModBlocks.SKYLIGHT_GLASS);
+    }
+
+    /** Horizontal glass support: in-chunk non-air / non-water; out-of-chunk counts as support. */
+    private static boolean chunkGlassSupport(ChunkPrimer primer, int lx, int wy, int lz) {
+        if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || wy < 1 || wy > 254) {
+            return true;
+        }
+        Material m = primer.getBlockState(lx, wy, lz).getMaterial();
+        return m != Material.AIR && m != Material.WATER;
     }
 
     /**

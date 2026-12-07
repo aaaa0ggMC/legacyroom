@@ -208,7 +208,7 @@
       "z": 4,
       "y0": 1,
       "y1": 1,
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "column",
@@ -216,7 +216,7 @@
       "z": 11,
       "y0": 1,
       "y1": 1,
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "set",
@@ -276,6 +276,26 @@
         1
       ],
       "block": "."
+    },
+    {
+      "op": "set",
+      "pos": [
+        4,
+        2,
+        4
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
+    },
+    {
+      "op": "set",
+      "pos": [
+        27,
+        2,
+        11
+      ],
+      "block": "pool_ladder",
+      "facing": "WEST"
     }
   ],
   "poi_slots": [

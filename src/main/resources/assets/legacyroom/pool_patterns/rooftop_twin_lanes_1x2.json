@@ -310,7 +310,7 @@
       "z": 10,
       "y0": 1,
       "y1": 1,
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "column",
@@ -318,7 +318,7 @@
       "z": 20,
       "y0": 1,
       "y1": 1,
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "set",
@@ -368,7 +368,7 @@
         5,
         2
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "set",
@@ -419,6 +419,26 @@
       ],
       "block": "pool_buoy_ring",
       "facing": "EAST"
+    },
+    {
+      "op": "set",
+      "pos": [
+        3,
+        2,
+        10
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
+    },
+    {
+      "op": "set",
+      "pos": [
+        12,
+        2,
+        20
+      ],
+      "block": "pool_ladder",
+      "facing": "WEST"
     }
   ],
   "poi_slots": [

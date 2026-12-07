@@ -212,19 +212,29 @@ public class ChunkGeneratorLevel0 extends ChunkGeneratorBackroomsBase {
     }
 
     /**
-     * Warped Voronoi macro zone mapped to an archetype. Maze dominates; red sectors are
-     * additionally gated by distance from spawn in paintStory.
+     * Warped Voronoi macro zone mapped to an archetype. Classic yellow-wallpaper maze
+     * dominates (~75%), while monumental double-height Columnar Halls (A_HALL) are rare
+     * (~3.1%, gated away from spawn) so discovering one feels genuinely special.
      */
     private int archetypeAt(int wx, int wz) {
         double wdx = (BackroomsNoiseField.value2d(seed ^ 0x4AC201L, wx * 0.011, wz * 0.011) - 0.5) * 34.0;
         double wdz = (BackroomsNoiseField.value2d(seed ^ 0x4AC202L, wx * 0.011 + 9.1, wz * 0.011 - 4.7) - 0.5) * 34.0;
-        int z = macroZone(seed ^ 0x4AC20L, (int) Math.floor(wx + wdx), (int) Math.floor(wz + wdz), 64, 8);
+        int z = macroZone(seed ^ 0x4AC20L, (int) Math.floor(wx + wdx), (int) Math.floor(wz + wdz), 64, 32);
         switch (z) {
-            case 3: return A_HALL;
-            case 4: return A_RED;
-            case 5: return A_DECAY;
-            case 7: return A_PIT;
-            default: return A_MAZE;
+            case 3:
+                return (Math.abs(wx) > 56 || Math.abs(wz) > 56) ? A_HALL : A_MAZE;
+            case 4:
+            case 12:
+                return A_RED;
+            case 5:
+            case 13:
+            case 21:
+                return A_DECAY;
+            case 7:
+            case 15:
+                return A_PIT;
+            default:
+                return A_MAZE;
         }
     }
 

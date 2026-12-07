@@ -272,6 +272,16 @@
       "block": "W"
     },
     {
+      "op": "cylinder",
+      "cx": 7.5,
+      "cz": 7.5,
+      "r": 4.4,
+      "y0": 5,
+      "y1": 5,
+      "block": "W",
+      "hollow": true
+    },
+    {
       "op": "dome",
       "block": "G",
       "hollow": true,
@@ -355,6 +365,38 @@
         8
       ],
       "block": "G"
+    },
+    {
+      "op": "column",
+      "x": 11,
+      "z": 7,
+      "y0": 2,
+      "y1": 5,
+      "block": "W"
+    },
+    {
+      "op": "column",
+      "x": 3,
+      "z": 7,
+      "y0": 2,
+      "y1": 5,
+      "block": "W"
+    },
+    {
+      "op": "column",
+      "x": 7,
+      "z": 11,
+      "y0": 2,
+      "y1": 5,
+      "block": "W"
+    },
+    {
+      "op": "column",
+      "x": 7,
+      "z": 3,
+      "y0": 2,
+      "y1": 5,
+      "block": "W"
     }
   ],
   "poi_slots": [

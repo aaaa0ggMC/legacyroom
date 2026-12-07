@@ -185,16 +185,34 @@
       "block": "P"
     },
     {
-      "op": "dome",
+      "op": "cylinder",
       "cx": 16.0,
       "cz": 16.0,
+      "r": 3.2,
+      "y0": 3,
+      "y1": 4,
+      "block": "W",
+      "hollow": false
+    },
+    {
+      "op": "cylinder",
+      "cx": 16.0,
+      "cz": 16.0,
+      "r": 2.6,
       "y0": 5,
-      "rx": 3.0,
-      "ry": 2.0,
-      "rz": 3.0,
+      "y1": 6,
       "block": "G",
-      "shell": true,
-      "carve_interior": true
+      "hollow": true
+    },
+    {
+      "op": "cylinder",
+      "cx": 16.0,
+      "cz": 16.0,
+      "r": 2.6,
+      "y0": 7,
+      "y1": 7,
+      "block": "G",
+      "hollow": false
     },
     {
       "op": "column",
@@ -240,7 +258,7 @@
         7,
         3
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -254,7 +272,7 @@
         7,
         3
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -268,7 +286,7 @@
         7,
         28
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -282,7 +300,7 @@
         7,
         28
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -296,7 +314,7 @@
         7,
         8
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -310,7 +328,7 @@
         7,
         28
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -324,7 +342,7 @@
         7,
         8
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -338,7 +356,7 @@
         7,
         28
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "set",

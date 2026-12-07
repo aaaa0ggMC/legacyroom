@@ -287,7 +287,7 @@
       "z": 8,
       "y0": 1,
       "y1": 1,
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "fill",
@@ -412,7 +412,7 @@
         7,
         18
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -426,7 +426,7 @@
         7,
         20
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "set",
@@ -476,7 +476,7 @@
         6,
         30
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "set",
@@ -497,6 +497,16 @@
       ],
       "block": "pool_handrail",
       "facing": "SOUTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        3,
+        2,
+        8
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
     }
   ],
   "poi_slots": [

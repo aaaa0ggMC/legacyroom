@@ -313,7 +313,7 @@
       "z": 10,
       "y0": 1,
       "y1": 1,
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "column",
@@ -321,7 +321,7 @@
       "z": 22,
       "y0": 1,
       "y1": 1,
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "set",
@@ -391,7 +391,7 @@
         5,
         28
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "set",
@@ -412,6 +412,26 @@
       ],
       "block": "pool_shower",
       "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        3,
+        2,
+        10
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
+    },
+    {
+      "op": "set",
+      "pos": [
+        12,
+        2,
+        22
+      ],
+      "block": "pool_ladder",
+      "facing": "WEST"
     }
   ],
   "poi_slots": [

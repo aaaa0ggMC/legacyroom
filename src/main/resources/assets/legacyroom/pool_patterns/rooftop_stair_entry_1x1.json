@@ -188,7 +188,7 @@
         1,
         6
       ],
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "set",
@@ -245,7 +245,7 @@
         1,
         5
       ],
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "column",
@@ -291,7 +291,7 @@
         6,
         1
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -305,7 +305,7 @@
         6,
         9
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -319,7 +319,7 @@
         6,
         9
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "line",
@@ -333,7 +333,7 @@
         6,
         9
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "set",
@@ -394,6 +394,26 @@
       ],
       "block": "pool_shower",
       "facing": "WEST"
+    },
+    {
+      "op": "set",
+      "pos": [
+        2,
+        2,
+        5
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
+    },
+    {
+      "op": "set",
+      "pos": [
+        8,
+        2,
+        6
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
     }
   ],
   "poi_slots": [

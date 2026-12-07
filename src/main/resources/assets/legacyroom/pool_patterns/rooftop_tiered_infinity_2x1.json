@@ -202,7 +202,7 @@
       "z": 7,
       "y0": 1,
       "y1": 1,
-      "block": "L"
+      "block": "~"
     },
     {
       "op": "set",
@@ -335,7 +335,7 @@
     },
     {
       "op": "column",
-      "x": 29,
+      "x": 28,
       "z": 3,
       "y0": 4,
       "y1": 6,
@@ -343,7 +343,7 @@
     },
     {
       "op": "column",
-      "x": 29,
+      "x": 28,
       "z": 12,
       "y0": 4,
       "y1": 6,
@@ -352,16 +352,16 @@
     {
       "op": "line",
       "from": [
-        29,
+        28,
         7,
         3
       ],
       "to": [
-        29,
+        28,
         7,
         12
       ],
-      "block": "P"
+      "block": "W"
     },
     {
       "op": "set",
@@ -382,6 +382,16 @@
       ],
       "block": "pool_umbrella",
       "facing": "NORTH"
+    },
+    {
+      "op": "set",
+      "pos": [
+        3,
+        2,
+        7
+      ],
+      "block": "pool_ladder",
+      "facing": "EAST"
     }
   ],
   "poi_slots": [

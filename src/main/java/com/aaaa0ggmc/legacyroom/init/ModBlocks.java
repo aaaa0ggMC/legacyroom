@@ -162,6 +162,8 @@ public final class ModBlocks {
         ensureInitialized();
         for (Block b : ALL_BLOCKS) {
             if (b instanceof BlockPoolLadder) {
+                // Ignore LEVEL/WATERLOGGED but KEEP OVER_WATER in the variant string so
+                // blockstate JSONs can select the deck-mounted overhang model above real water.
                 ModelLoader.setCustomStateMapper(b, new StateMap.Builder()
                         .ignore(BlockPoolLadder.LEVEL, BlockPoolLadder.WATERLOGGED)
                         .build());

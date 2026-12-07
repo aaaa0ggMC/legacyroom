@@ -32,6 +32,16 @@ VALID_BLOCKS = {
 
 WATER_PASSABLE_PROPS = {"pool_lane_rope", "pool_buoy_ring", "pool_ladder"}
 SOLID_IGNORE = {"air", "water"} | WATER_PASSABLE_PROPS
+# Opaque full-cube structural blocks (Material.isSolid() && isOpaqueCube() in-game).
+# Used for pillar grounding / arch support checks — glass & shaped props do NOT count as walls.
+SOLID_OPAQUE_BLOCKS = {
+    "pool_tile_white", "pool_tile_cyan", "pool_tile_mosaic", "pool_tile_deep",
+    "dark_pool_tile", "tile_pillar", "pool_drain",
+}
+# pool_lane_rope base NORTH model spans the full Z axis -> NORTH/SOUTH ropes run along Z,
+# EAST/WEST (y=90/270) ropes run along X.
+ROPE_X_FACINGS = {"EAST", "WEST"}
+ROPE_Z_FACINGS = {"NORTH", "SOUTH"}
 VALID_FACES = {"NORTH", "SOUTH", "WEST", "EAST", "UP", "DOWN"}
 VALID_HORIZ = {"NORTH", "SOUTH", "WEST", "EAST"}
 VALID_SOCKETS = {"ARCH_WATER", "ARCH_DRY", "OPEN_DECK", "STAIR_SHAFT"}
@@ -85,17 +95,27 @@ def resolve_block(token, palette):
     return token
 
 
-def rasterize_pattern(pat):
+def rasterize_pattern(pat, facing_grid=None):
+    """Rasterize ops into a [x][y][z] block-name grid.
+
+    If ``facing_grid`` (same shape, pre-filled with None) is supplied, every write also
+    records the op's effective horizontal facing so orientation checks (pool_lane_rope)
+    can validate the FINAL state of each voxel, exactly like the Java rasterizer.
+    """
     sx, sy, sz = pat["size"]
     palette = pat.get("palette", {})
     grid = [[["air" for _ in range(sz)] for _ in range(sy)] for _ in range(sx)]
+    cur_facing = ["NORTH"]
 
     def put(x, y, z, blk):
         if 0 <= x < sx and 0 <= y < sy and 0 <= z < sz:
             grid[x][y][z] = blk
+            if facing_grid is not None:
+                facing_grid[x][y][z] = cur_facing[0]
 
     for op in pat.get("ops", []):
         kind = op.get("op")
+        cur_facing[0] = op.get("facing", "NORTH").upper()
         if kind in ("box", "fill"):
             x0, y0, z0 = op["from"]
             x1, y1, z1 = op["to"]
@@ -315,7 +335,8 @@ def validate_pattern(path):
     if errors:
         return errors, warnings, None
 
-    grid = rasterize_pattern(pat)
+    facing_grid = [[[None for _ in range(sz[2])] for _ in range(sz[1])] for _ in range(sz[0])]
+    grid = rasterize_pattern(pat, facing_grid)
     sx, sy, sz_d = sz
 
     # 1. Check connectors exist, lie on boundary, and open into clear walkable air inside
@@ -358,9 +379,15 @@ def validate_pattern(path):
                                 errors.append(f"connector[{ci}] blocked at ({tx},{py+dy},{tz}) by '{b}'")
                                 break
 
+    def cell(x, y, z):
+        if 0 <= x < sx and 0 <= y < sy and 0 <= z < sz_d:
+            return grid[x][y][z]
+        return None  # outside pattern bounds
+
     # 2. Strict containment & structural sanity checks:
     #    - no water hanging over air OR leaking horizontally into interior air (no stepped waterfalls!)
     #    - no freestanding ladders without an adjacent solid wall
+    #    - no submerged ladders breaking shader water (deck-mounted contract instead)
     #    - no handrails or dry floor props floating over air or water
     hanging_water = 0
     open_side_water = 0
@@ -368,6 +395,8 @@ def validate_pattern(path):
     floating_props = 0
     water_count = 0
     solid_count = 0
+    submerged_ladders = []
+    bad_deck_ladders = []
     non_wall = {
         "air", "water", "pool_ladder", "pool_handrail", "pool_lounger", "diving_board",
         "pool_buoy_ring", "pool_lane_rope", "pool_shower", "pool_step_bench", "pool_umbrella", "skylight_glass"
@@ -391,12 +420,33 @@ def validate_pattern(path):
                 elif b != "air":
                     solid_count += 1
                     if b == "pool_ladder":
-                        has_w = any(
-                            0 <= x + dx < sx and 0 <= z + dz < sz_d and grid[x + dx][y][z + dz] not in non_wall
+                        below_l = grid[x][y - 1][z] if y > 0 else "KEEL"
+                        wet_adj = any(
+                            0 <= x + dx < sx and 0 <= z + dz < sz_d and grid[x + dx][y][z + dz] == "water"
                             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
                         )
-                        if not has_w:
-                            freestanding_ladders += 1
+                        if wet_adj:
+                            # Submerged/waterline ladder: breaks shader water. Must be restored to
+                            # WATER with ONE dry deck-mounted ladder at waterTopY+1 instead.
+                            submerged_ladders.append((x, y, z))
+                        elif below_l == "water":
+                            # WP-4B deck-mounted contract: dry ladder in AIR directly above the top
+                            # water cell, facing AWAY from a solid opaque curb wall at waterTopY.
+                            face = facing_grid[x][y][z] or "NORTH"
+                            wdx, wdz = {"NORTH": (0, 1), "SOUTH": (0, -1),
+                                        "WEST": (1, 0), "EAST": (-1, 0)}.get(face, (0, 1))
+                            curb = cell(x + wdx, y - 1, z + wdz)
+                            if curb not in SOLID_OPAQUE_BLOCKS:
+                                bad_deck_ladders.append(
+                                    f"({x},{y},{z}) deck ladder facing '{face}' has no solid curb "
+                                    f"behind it at waterTopY (found '{curb}')")
+                        else:
+                            has_w = any(
+                                0 <= x + dx < sx and 0 <= z + dz < sz_d and grid[x + dx][y][z + dz] not in non_wall
+                                for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                            )
+                            if not has_w:
+                                freestanding_ladders += 1
                     elif b in dry_props:
                         if y == 0 or grid[x][y - 1][z] in ("air", "water"):
                             floating_props += 1
@@ -406,10 +456,78 @@ def validate_pattern(path):
         errors.append(f"Water touches interior air horizontally at {open_side_water} voxels (uncurbed pool or stepped waterfall!)")
     if freestanding_ladders > 0:
         errors.append(f"Freestanding ladders without adjacent solid wall at {freestanding_ladders} voxels")
+    if submerged_ladders:
+        errors.append(f"submerged_pool_ladder: {len(submerged_ladders)} pool_ladder voxels in/adjacent to water "
+                      f"(must restore WATER and mount ONE dry deck ladder at waterTopY+1): {submerged_ladders[:8]}")
     if floating_props > 0:
         errors.append(f"Handrails/dry props floating over air or water at {floating_props} voxels")
     if solid_count == 0:
         errors.append("Pattern has 0 solid blocks")
+
+    if bad_deck_ladders:
+        errors.append(f"misplaced_deck_ladder: {len(bad_deck_ladders)} deck ladders without solid curb: "
+                      f"{bad_deck_ladders[:8]}")
+
+    # 2b. WP-4B structural defect classes (must match TerrainAuditor rules exactly):
+    #     - pillar_over_water: tile_pillar directly on water (must run down to solid pool floor)
+    #     - hanging_pillar:    tile_pillar over air with a pillar above OR without opposing
+    #                          solid supports on BOTH sides of at least one axis (W+E or N+S)
+    #     - misplaced_lane_rope: rope not over water, isolated stub, or facing perpendicular to line
+    #     - dangling_glass:    skylight_glass over air with <= 1 horizontal solid/glass neighbor
+    def solid_support(x, y, z):
+        if y < 0:
+            return True  # below the pattern floor rests on the island's solid masonry keel
+        b = cell(x, y, z)
+        return b in SOLID_OPAQUE_BLOCKS
+
+    hanging_pillars = []
+    pillars_over_water = []
+    bad_ropes = []
+    dangling_glass = []
+    for x in range(sx):
+        for y in range(sy):
+            for z in range(sz_d):
+                b = grid[x][y][z]
+                below = grid[x][y - 1][z] if y > 0 else "KEEL"
+                if b == "tile_pillar":
+                    if below == "water":
+                        pillars_over_water.append((x, y, z))
+                    elif below == "air":
+                        same_above = y + 1 < sy and grid[x][y + 1][z] == "tile_pillar"
+                        arch_x = solid_support(x - 1, y, z) and solid_support(x + 1, y, z)
+                        arch_z = solid_support(x, y, z - 1) and solid_support(x, y, z + 1)
+                        if same_above or not (arch_x or arch_z):
+                            hanging_pillars.append((x, y, z))
+                elif b == "pool_lane_rope":
+                    nb_x = cell(x - 1, y, z) == "pool_lane_rope" or cell(x + 1, y, z) == "pool_lane_rope"
+                    nb_z = cell(x, y, z - 1) == "pool_lane_rope" or cell(x, y, z + 1) == "pool_lane_rope"
+                    if below != "water":
+                        bad_ropes.append(f"({x},{y},{z}) over '{below}' instead of water")
+                    elif not nb_x and not nb_z:
+                        bad_ropes.append(f"({x},{y},{z}) isolated 1-block stub")
+                    else:
+                        face = facing_grid[x][y][z] or "NORTH"
+                        if nb_x and not nb_z and face not in ROPE_X_FACINGS:
+                            bad_ropes.append(f"({x},{y},{z}) X-run rope facing '{face}' (needs east/west)")
+                        elif nb_z and not nb_x and face not in ROPE_Z_FACINGS:
+                            bad_ropes.append(f"({x},{y},{z}) Z-run rope facing '{face}' (needs north/south)")
+                elif b == "skylight_glass":
+                    if below == "air":
+                        nb = sum(1 for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                                 if cell(x + dx, y, z + dz) not in (None, "air", "water"))
+                        if nb <= 1:
+                            dangling_glass.append((x, y, z))
+    if pillars_over_water:
+        errors.append(f"pillar_over_water: {len(pillars_over_water)} tile_pillar voxels resting on water "
+                      f"(must extend down to solid pool floor): {pillars_over_water[:8]}")
+    if hanging_pillars:
+        errors.append(f"hanging_pillar: {len(hanging_pillars)} tile_pillar voxels hanging over air "
+                      f"(need floor below or opposing solid arch supports): {hanging_pillars[:8]}")
+    if bad_ropes:
+        errors.append(f"misplaced_lane_rope: {len(bad_ropes)} pool_lane_rope defects: {bad_ropes[:8]}")
+    if dangling_glass:
+        errors.append(f"dangling_glass: {len(dangling_glass)} skylight_glass voxels over air with <=1 "
+                      f"horizontal solid/glass neighbor: {dangling_glass[:8]}")
 
     # 3. Validate POI slots (must be in bounds, inside air/water-passable, with valid support below)
     for pi, poi in enumerate(pat.get("poi_slots", [])):
